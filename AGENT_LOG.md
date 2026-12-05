@@ -11557,3 +11557,28 @@ Spec: Brain repo `ANDY/BTC_CORE_SWITCH_GO_LIVE_SPEC.md` (updated to match the bu
   own modes on 224 real days (`tests/fixtures/core_switch_brain_modes.csv`).
 - Known gap: funding paid isn't fetched; entry sizing leaves room for it
   (min(book, 98% of free USDT)) and the Brain's monthly reconciliation covers it.
+
+## 2026-12-05 — FROM: Claude Code — FOR: DeepSeek + Andy
+STATUS: open
+Site strip on branch `feature/site-strip` (on top of `feature/core-switch`), at
+Andy's instruction: "take everything out except the meta signal alerts; no CME
+in there." NOT pushed, NOT deployed.
+- Kept: MetaSignals alerts (Pi -> /api/metasignals/alert -> triage -> paper
+  desk), Core Switch, login/users/admin, executor accounts (credentials,
+  verify-auth, mode, kill switches, Live Orders), notifications, Brain
+  read-only API (status, accounts, core-switch, audit).
+- Removed: Traveler (plans, engine, live E1, gate, radar, desk), Gravity,
+  Alt Matrix, CME (engine, Tradovate/CrossTrade clients, desk, routes, Brain
+  CME + market-bars endpoints), dashboards, LTI, session lock, outcome tracker,
+  balance snapshots, indicators page, sizing wizard/risk state/profiles.
+  44 modules, 9 templates, ~43,700 lines. DB tables left in place
+  (create_all never drops) so the history stays readable.
+- Going LIVE now needs credentials + a saved Core Switch allocation + the
+  confirm phrase (replaces the removed sizing-preset gate).
+- Login now lands on "/" (admin -> MetaSignals desk, others -> accounts).
+- Tests: 497 pass. Local browser check: login, MetaSignals desk, accounts page,
+  Core Switch panel saved in DRY_RUN, and the loop's first day matched the
+  Brain's forward log (close 45,474.2 vs 50-day 70,663.7 -> FLAT, hold).
+- BEFORE DEPLOY: the live site has 3 LIVE Bitunix accounts (Andy_Bitunix,
+  dawson_bitu, Terry_Bitunix). After this deploy nothing manages any open
+  Traveler position on them -- Andy must confirm they are flat first.

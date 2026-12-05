@@ -109,12 +109,8 @@ def test_admin_no_longer_sees_other_users_accounts_in_list(env):
     assert env["account_id"] not in [a["id"] for a in body["accounts"]]
 
 
-def test_admin_no_longer_sees_other_users_orders_or_audit_log_without_explicit_account_id(env):
+def test_admin_no_longer_sees_other_users_audit_log_without_explicit_account_id(env):
     client = _login("exec_admin@kabroda.com", "adminpass123")
-    orders_resp = client.get("/api/executor/orders")
-    assert orders_resp.status_code == 200
-    assert all(o["account_id"] != env["account_id"] for o in orders_resp.json()["orders"])
-
     audit_resp = client.get("/api/executor/audit-log")
     assert audit_resp.status_code == 200
     assert all(r["account_id"] != env["account_id"] for r in audit_resp.json()["audit_log"])
@@ -131,13 +127,8 @@ def test_admin_cannot_act_on_another_users_account_by_id(env):
     resp = client.post(f"/api/executor/accounts/{env['account_id']}/kill-switch", json={"reason": "admin intervention test"})
     assert resp.status_code == 403
 
-    resp = client.get(f"/api/executor/accounts/{env['account_id']}/risk-state")
+    resp = client.get(f"/api/executor/accounts/{env['account_id']}/core-switch-config")
     assert resp.status_code == 403
-
-    # Explicitly scoping /api/executor/orders by account_id is likewise
-    # refused for a non-owning admin now -- ownership is the only path in.
-    orders_resp = client.get(f"/api/executor/orders?account_id={env['account_id']}")
-    assert orders_resp.status_code == 403
 
 
 def test_non_owner_non_admin_gets_403_on_credentials(env):
@@ -312,66 +303,12 @@ def test_only_admin_can_engage_global_kill_switch(env):
 
 # ------------------------------------------------------------------ strategy profile (Phase 2 Ruling A, 2026-09-15 22:10 CT)
 
-def test_profile_route_non_owner_non_admin_gets_403(env):
-    client = _login("exec_other@kabroda.com", "otherpass123")
-    resp = client.post(f"/api/executor/accounts/{env['account_id']}/profile", json={"gate_profile": "GATE_TRAVELER"})
-    assert resp.status_code == 403
-
-
-def test_profile_route_owner_can_set_on_a_dry_run_account_with_no_confirm(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(
-        f"/api/executor/accounts/{env['account_id']}/profile",
-        json={"gate_profile": "GATE_TRAVELER", "mgmt_profile": "MGMT_E1_STACK"},
-    )
-    assert resp.status_code == 200
-    account = resp.json()["account"]
-    assert account["gate_profile"] == "GATE_TRAVELER"
-    assert account["mgmt_profile"] == "MGMT_E1_STACK"
-
-
-def test_profile_route_defaults_visible_on_a_fresh_account(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.get("/api/executor/accounts")
-    assert resp.status_code == 200
-    account = resp.json()["accounts"][0]
-    # 2026-09-24 (V2 Crown retirement, Step 3f-iv): defaults flipped from
-    # GATE_V2/MGMT_SPLIT -- neither exists as a valid profile anymore.
-    assert account["gate_profile"] == "GATE_TRAVELER"
-    assert account["mgmt_profile"] == "MGMT_E1_STACK"
-
 
 # ------------------------------------------------------------------ sizing_confirmed (P0-2, CC_WORK_ORDER_LIVE_DAY_2026-09-19.md)
 # account 11 (dawson_bitu) is a real, live example: still steady_grow
 # since its 09-06 init, silently blocking every real order it would
 # otherwise place (executor_engine.py's own LIVE-mode gate), with nothing
 # in the UI ever telling Andy this is why -- this field/badge fixes that.
-
-def test_sizing_confirmed_false_on_a_fresh_account(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.get("/api/executor/accounts")
-    assert resp.status_code == 200
-    account = resp.json()["accounts"][0]
-    assert account["sizing_confirmed"] is False
-
-
-def test_sizing_confirmed_true_after_a_real_preset_save(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    aid = env["account_id"]
-    save_resp = client.post(f"/api/executor/accounts/{aid}/sizing-policy", json={"preset_name": "stair_step_bands", "band_step_usd": 10000.0, "band_risk_per_step_usd": 1000.0})
-    assert save_resp.status_code == 200
-
-    resp = client.get("/api/executor/accounts")
-    account = resp.json()["accounts"][0]
-    assert account["sizing_confirmed"] is True
-
-
-def test_sizing_confirmed_stays_false_for_steady_grow_or_conservative(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    aid = env["account_id"]
-    client.post(f"/api/executor/accounts/{aid}/sizing-policy", json={"preset_name": "steady_grow"})
-    resp = client.get("/api/executor/accounts")
-    assert resp.json()["accounts"][0]["sizing_confirmed"] is False
 
 
 # ------------------------------------------------------------------ sizing_confirmed on a Tradovate/CME account (page-audit finding, 2026-11-11)
@@ -380,137 +317,8 @@ def test_sizing_confirmed_stays_false_for_steady_grow_or_conservative(env):
 # account), so the "SIZING NOT CONFIRMED" badge showed permanently
 # regardless of real CMEConfig state. Must read CMEConfig instead.
 
-def test_sizing_confirmed_false_on_a_fresh_tradovate_account_with_no_cme_config(env):
-    db = env["db"]
-    account = ea.create_account(db, user_id=env["owner_id"], label="owner_cme", exchange="tradovate")
-    db.commit()
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.get("/api/executor/accounts")
-    accounts = {a["id"]: a for a in resp.json()["accounts"]}
-    assert accounts[account.id]["sizing_confirmed"] is False
-
-
-def test_sizing_confirmed_false_on_a_tradovate_account_with_zero_contracts_cap(env):
-    db = env["db"]
-    account = ea.create_account(db, user_id=env["owner_id"], label="owner_cme", exchange="tradovate")
-    db.commit()
-    db.add(CMEConfig(account_id=account.id, daily_risk_budget_usd=350.0, contracts_cap=0))
-    db.commit()
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.get("/api/executor/accounts")
-    accounts = {a["id"]: a for a in resp.json()["accounts"]}
-    assert accounts[account.id]["sizing_confirmed"] is False
-
-
-def test_sizing_confirmed_true_on_a_tradovate_account_with_a_real_cme_config(env):
-    db = env["db"]
-    account = ea.create_account(db, user_id=env["owner_id"], label="owner_cme", exchange="tradovate")
-    db.commit()
-    db.add(CMEConfig(account_id=account.id, daily_risk_budget_usd=350.0, contracts_cap=1))
-    db.commit()
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.get("/api/executor/accounts")
-    accounts = {a["id"]: a for a in resp.json()["accounts"]}
-    assert accounts[account.id]["sizing_confirmed"] is True
-
-
-def test_sizing_confirmed_on_tradovate_account_never_reads_crypto_sizing_policy(env):
-    # A tradovate account with an untouched/default crypto sizing policy
-    # (steady_grow) but a real, complete CMEConfig must read as confirmed --
-    # proves the branch never falls through to the crypto preset check.
-    db = env["db"]
-    account = ea.create_account(db, user_id=env["owner_id"], label="owner_cme", exchange="tradovate")
-    db.commit()
-    db.add(CMEConfig(account_id=account.id, daily_risk_budget_usd=350.0, contracts_cap=1))
-    db.commit()
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    client.post(f"/api/executor/accounts/{account.id}/sizing-policy", json={"preset_name": "steady_grow"})
-    resp = client.get("/api/executor/accounts")
-    accounts = {a["id"]: a for a in resp.json()["accounts"]}
-    assert accounts[account.id]["sizing_confirmed"] is True
-
-
-def test_profile_route_rejects_unknown_gate_profile_with_400(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(f"/api/executor/accounts/{env['account_id']}/profile", json={"gate_profile": "GATE_BOGUS"})
-    assert resp.status_code == 400
-
-
-def test_profile_route_on_live_account_requires_confirm_phrase(env):
-    admin_client = _login("exec_admin@kabroda.com", "adminpass123")
-    owner_client = _login("exec_owner@kabroda.com", "ownerpass123")
-    aid = env["account_id"]
-    owner_client.post(f"/api/executor/accounts/{aid}/credentials", json={"api_key": "k", "api_secret": "s"})
-    owner_client.post(f"/api/executor/accounts/{aid}/sizing-policy", json={"preset_name": "fixed_dollar", "base_risk_usd": 100.0})
-    live_resp = owner_client.post(f"/api/executor/accounts/{aid}/mode", json={"mode": "LIVE", "confirm": "CONFIRM ENABLE LIVE TRADING"})
-    assert live_resp.status_code == 200
-    assert live_resp.json()["account"]["mode"] == "LIVE"
-
-    # 2026-09-24 (Step 3f-iv): a fresh account already defaults to
-    # GATE_TRAVELER, so requesting it again below would be a no-op that
-    # never reaches the confirm-phrase gate at all -- force the raw
-    # column back to the retired GATE_V2 value first so the request is a
-    # real change, same migration-scenario reasoning as
-    # tests/test_executor_accounts.py's own profile tests.
-    account = env["db"].query(ExecutorAccount).filter_by(id=aid).first()
-    account.gate_profile = "GATE_V2"
-    env["db"].commit()
-
-    no_confirm = owner_client.post(f"/api/executor/accounts/{aid}/profile", json={"gate_profile": "GATE_TRAVELER"})
-    assert no_confirm.status_code == 400
-
-    with_confirm = owner_client.post(
-        f"/api/executor/accounts/{aid}/profile",
-        json={"gate_profile": "GATE_TRAVELER", "confirm": "CONFIRM ENABLE LIVE TRADING"},
-    )
-    assert with_confirm.status_code == 200
-    assert with_confirm.json()["account"]["gate_profile"] == "GATE_TRAVELER"
-
 
 # ------------------------------------------------------------------ assumed balance (CC_WORK_ORDER_ASSUMED_BALANCE.md, 2026-09-16)
-
-def test_assumed_balance_route_non_owner_non_admin_gets_403(env):
-    client = _login("exec_other@kabroda.com", "otherpass123")
-    resp = client.post(f"/api/executor/accounts/{env['account_id']}/assumed-balance", json={"assumed_balance_usd": 25000.0})
-    assert resp.status_code == 403
-
-
-def test_assumed_balance_route_owner_can_set_it(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(f"/api/executor/accounts/{env['account_id']}/assumed-balance", json={"assumed_balance_usd": 25000.0})
-    assert resp.status_code == 200
-    assert resp.json()["account"]["assumed_balance_usd"] == 25000.0
-
-
-def test_assumed_balance_route_null_clears_it(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    aid = env["account_id"]
-    client.post(f"/api/executor/accounts/{aid}/assumed-balance", json={"assumed_balance_usd": 25000.0})
-    resp = client.post(f"/api/executor/accounts/{aid}/assumed-balance", json={"assumed_balance_usd": None})
-    assert resp.status_code == 200
-    assert resp.json()["account"]["assumed_balance_usd"] is None
-
-
-def test_assumed_balance_route_rejects_zero_or_negative_with_400(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    aid = env["account_id"]
-    assert client.post(f"/api/executor/accounts/{aid}/assumed-balance", json={"assumed_balance_usd": 0.0}).status_code == 400
-    assert client.post(f"/api/executor/accounts/{aid}/assumed-balance", json={"assumed_balance_usd": -50.0}).status_code == 400
-
-
-def test_assumed_balance_route_allowed_on_a_live_account_no_confirm_needed(env):
-    admin_client = _login("exec_admin@kabroda.com", "adminpass123")
-    owner_client = _login("exec_owner@kabroda.com", "ownerpass123")
-    aid = env["account_id"]
-    owner_client.post(f"/api/executor/accounts/{aid}/credentials", json={"api_key": "k", "api_secret": "s"})
-    owner_client.post(f"/api/executor/accounts/{aid}/sizing-policy", json={"preset_name": "fixed_dollar", "base_risk_usd": 100.0})
-    live_resp = owner_client.post(f"/api/executor/accounts/{aid}/mode", json={"mode": "LIVE", "confirm": "CONFIRM ENABLE LIVE TRADING"})
-    assert live_resp.status_code == 200
-
-    resp = owner_client.post(f"/api/executor/accounts/{aid}/assumed-balance", json={"assumed_balance_usd": 100000.0})
-    assert resp.status_code == 200
-    assert resp.json()["account"]["assumed_balance_usd"] == 100000.0
-    assert resp.json()["account"]["mode"] == "LIVE"
 
 
 # ------------------------------------------------------------------ credential handling never echoes the secret
@@ -534,210 +342,11 @@ def test_credential_set_response_never_contains_the_secret(env):
 
 # ------------------------------------------------------------------ kill-switch toggle reflected in a subsequent dry run
 
-def test_kill_switch_toggle_reflected_in_next_traveler_plan_build(env):
-    # V2 vehicle (build_hypothetical_order()/TradePlan) removed 2026-09-24
-    # (V2 Crown retirement, Step 3f-ii) along with build_hypothetical_
-    # order() itself -- ported to the Traveler vehicle rather than just
-    # deleted, since this test's real subject (does a kill-switch toggle
-    # via the real admin ROUTE actually get picked up by the NEXT plan
-    # build on the same account object) has no other coverage anywhere;
-    # tests/test_executor_plan_builder_traveler.py's own kill-switch test
-    # only exercises ea.engage_kill_switch() directly, not this route.
-    import asyncio
-    import executor_plan_builder
-    from database import TravelerPlan
-
-    db = env["db"]
-    plan = TravelerPlan(
-        symbol="BTC/USDT", date_key="2026-09-04", session_id="us_ny_futures", status="FILLED",
-        direction="LONG", fill_price=100.0, breakout_trigger=100.0, stop_price=95.0, t1_price=112.0,
-        rsi_4h_at_cross=80.0,  # LONG extreme -- F_A=1.0, isolates this test's real subject
-    )
-    db.add(plan)
-    account = db.query(ExecutorAccount).filter_by(id=env["account_id"]).first()
-    account.assumed_balance_usd = 100000.0
-    db.commit()
-    state = ea.get_or_init_risk_state(db, account)
-    db.commit()  # flush() alone leaves an open write transaction, which
-    # would block the TestClient's OWN db session (a different thread)
-    # from writing -- SQLite single-writer locking, not an app bug.
-
-    before = asyncio.run(executor_plan_builder.build_hypothetical_traveler_order(db, plan, account, state))
-    assert before["decision"] == "WOULD_PLACE"
-    db.commit()  # build_hypothetical_traveler_order() also lazy-inits an
-    # ExecutorSizingPolicy row (flush(), not commit()) -- same open-write-
-    # transaction/SQLite-single-writer-lock hazard the comment above
-    # already documents, must be closed before the TestClient's own
-    # session writes below.
-
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(f"/api/executor/accounts/{env['account_id']}/kill-switch", json={"reason": "toggle test"})
-    assert resp.status_code == 200
-
-    db.refresh(account)
-    after = asyncio.run(executor_plan_builder.build_hypothetical_traveler_order(db, plan, account, state))
-    assert after["decision"] == "SKIPPED_KILL_SWITCH"
-
 
 # ------------------------------------------------------------------ risk-state editing
 
-def test_owner_can_edit_risk_state(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(f"/api/executor/accounts/{env['account_id']}/risk-state",
-                        json={"risk_last_usd": 250.0})
-    assert resp.status_code == 200
-    assert resp.json()["risk_state"]["risk_last_usd"] == 250.0
-
-    get_resp = client.get(f"/api/executor/accounts/{env['account_id']}/risk-state")
-    assert get_resp.json()["risk_state"]["risk_last_usd"] == 250.0
-
 
 # ------------------------------------------------------------------ sizing policy wizard (2026-09-05)
-
-def test_sizing_policy_get_requires_owner_or_admin(env):
-    other_client = _login("exec_other@kabroda.com", "otherpass123")
-    resp = other_client.get(f"/api/executor/accounts/{env['account_id']}/sizing-policy")
-    assert resp.status_code == 403
-
-    owner_client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = owner_client.get(f"/api/executor/accounts/{env['account_id']}/sizing-policy")
-    assert resp.status_code == 200
-    assert resp.json()["ok"] is True
-    # lazy-init seed from the default ExecutorRiskState
-    assert resp.json()["sizing_policy"]["base_risk_usd"] == 100.0
-
-
-def test_sizing_policy_post_persists_and_writes_audit(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(
-        f"/api/executor/accounts/{env['account_id']}/sizing-policy",
-        json={"preset_name": "scale_with_account", "base_risk_usd": None, "base_risk_pct": 0.10,
-              "tier_threshold_usd": 10000.0, "tier_flat_usd": 1000.0},
-    )
-    assert resp.status_code == 200
-    policy = resp.json()["sizing_policy"]
-    assert policy["base_risk_pct"] == 0.10
-    assert policy["base_risk_usd"] is None
-    assert policy["tier_threshold_usd"] == 10000.0
-
-    get_resp = client.get(f"/api/executor/accounts/{env['account_id']}/sizing-policy")
-    assert get_resp.json()["sizing_policy"]["base_risk_pct"] == 0.10
-
-    db = env["db"]
-    rows = db.query(ExecutorAuditLog).filter_by(account_id=env["account_id"], event_type="SIZING_POLICY_UPDATED").all()
-    assert len(rows) == 1
-
-
-def test_sizing_policy_post_rejects_invalid_combination_with_400(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(
-        f"/api/executor/accounts/{env['account_id']}/sizing-policy",
-        json={"tier_threshold_usd": 10000.0},   # tier_flat_usd missing
-    )
-    assert resp.status_code == 400
-    assert "tier_threshold_usd" in resp.json()["error"]
-
-
-def test_sizing_policy_non_owner_non_admin_gets_403(env):
-    client = _login("exec_other@kabroda.com", "otherpass123")
-    resp = client.post(f"/api/executor/accounts/{env['account_id']}/sizing-policy", json={"base_risk_usd": 200.0})
-    assert resp.status_code == 403
-
-
-def test_sizing_policy_preview_does_not_persist_or_mutate_state(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(
-        f"/api/executor/accounts/{env['account_id']}/sizing-policy/preview",
-        json={"base_risk_usd": 100.0, "roll_in_pct": 0.10},
-    )
-    assert resp.status_code == 200
-    preview = resp.json()["preview"]
-    assert preview["current"]["stake_usd"] == pytest.approx(100.0)
-    # +2R win off a 100 stake -> pnl 200, rolled at 10% -> 100 + 0.10*200 = 120
-    assert preview["after_2r_win"]["stake_usd"] == pytest.approx(120.0)
-    # -1R loss off a 100 stake -> pnl -100, rolled at 10% -> 100 - 10 = 90,
-    # but the default risk_floor_usd is 100 -- floored back up to 100.
-    assert preview["after_1r_loss"]["stake_usd"] == pytest.approx(100.0)
-
-    # Nothing persisted -- the real policy/risk-state must be untouched.
-    get_resp = client.get(f"/api/executor/accounts/{env['account_id']}/sizing-policy")
-    assert get_resp.json()["sizing_policy"]["base_risk_usd"] == 100.0  # seeded default, not overwritten
-    risk_resp = client.get(f"/api/executor/accounts/{env['account_id']}/risk-state")
-    assert risk_resp.json()["risk_state"]["risk_last_usd"] == 100.0
-
-
-def test_sizing_policy_preview_percent_of_balance_uses_assumed_balance_with_no_credentials(env):
-    db = env["db"]
-    account = db.query(ExecutorAccount).filter_by(id=env["account_id"]).first()
-    account.assumed_balance_usd = 2000.0
-    db.commit()
-
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(
-        f"/api/executor/accounts/{env['account_id']}/sizing-policy/preview",
-        json={"base_risk_usd": None, "base_risk_pct": 0.10, "roll_in_pct": None},
-    )
-    assert resp.status_code == 200
-    current = resp.json()["preview"]["current"]
-    assert current["stake_usd"] == pytest.approx(200.0)  # Andy's own example: 10% of $2,000
-    assert "assumed_balance_usd" in current["balance_source"]
-
-
-def test_sizing_policy_preview_stair_step_bands_steps_with_balance(env):
-    # Option F (2026-09-10): the worked-example preview computes the stake
-    # straight off the banded schedule and reports which band the balance
-    # is in. assumed_balance_usd stands in for a live exchange balance.
-    db = env["db"]
-    account = db.query(ExecutorAccount).filter_by(id=env["account_id"]).first()
-    account.assumed_balance_usd = 34_000.0
-    db.commit()
-
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = client.post(
-        f"/api/executor/accounts/{env['account_id']}/sizing-policy/preview",
-        json={"band_step_usd": 10_000.0, "band_risk_per_step_usd": 1_000.0,
-              "band_below_pct": 0.10, "band_max_risk_usd": 10_000.0},
-    )
-    assert resp.status_code == 200
-    current = resp.json()["preview"]["current"]
-    assert current["stake_usd"] == pytest.approx(3_000.0)   # $34k -> band 3 -> $3,000
-    assert current["band"] == 3
-
-
-def test_sizing_policy_post_stair_step_bands_persists_and_clears_base(env):
-    client = _login("exec_owner@kabroda.com", "ownerpass123")
-    # seed a base first so we can confirm switching to F clears it
-    client.post(f"/api/executor/accounts/{env['account_id']}/sizing-policy", json={"base_risk_usd": 100.0})
-    resp = client.post(
-        f"/api/executor/accounts/{env['account_id']}/sizing-policy",
-        json={"band_step_usd": 10_000.0, "band_risk_per_step_usd": 1_000.0,
-              "band_below_pct": 0.10, "band_max_risk_usd": 10_000.0,
-              "preset_name": "stair_step_bands"},
-    )
-    assert resp.status_code == 200
-    pol = resp.json()["sizing_policy"]
-    assert pol["band_step_usd"] == 10_000.0
-    assert pol["band_risk_per_step_usd"] == 1_000.0
-    assert pol["base_risk_usd"] is None
-    assert pol["preset_name"] == "stair_step_bands"
-
-
-def test_record_trade_result_route_owner_or_admin(env):
-    other_client = _login("exec_other@kabroda.com", "otherpass123")
-    resp = other_client.post(f"/api/executor/accounts/{env['account_id']}/record-trade-result", json={"pnl_usd": 50.0})
-    assert resp.status_code == 403
-
-    owner_client = _login("exec_owner@kabroda.com", "ownerpass123")
-    resp = owner_client.post(f"/api/executor/accounts/{env['account_id']}/record-trade-result", json={"pnl_usd": 50.0, "trade_plan_id": 9})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["risk_state"]["last_trade_pnl_usd"] == 50.0
-    assert body["risk_state"]["consecutive_losses"] == 0
-
-    db = env["db"]
-    rows = db.query(ExecutorAuditLog).filter_by(account_id=env["account_id"], event_type="TRADE_RESULT_RECORDED").all()
-    assert len(rows) == 1
-    assert rows[0].trade_plan_id == 9
 
 
 # ------------------------------------------------------------------ page rendering (the create-account form)

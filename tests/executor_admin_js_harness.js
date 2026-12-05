@@ -225,102 +225,6 @@ async function main() {
     }
   }
 
-  // Sizing Wizard option cards (2026-09-07, SIZING_AND_ISOLATION.md Part 1)
-  // -- these are plain globals in the script (no onclick-string extraction
-  // needed, unlike setAccountMode above, since they're always called with
-  // a literal accountId/code pair, not built from a template loop's
-  // ${...} placeholders at multiple call sites).
-  const sizingResults = [];
-  const num = (id) => { const v = sandbox.document.getElementById(id).value; return v === '' ? null : parseFloat(v); };
-  try {
-    // F. Stair-Step Bands (the recommended default) -- picking the card
-    // seeds Andy's rule (step 10k, $1k/step, 10% below, $10k max) into the
-    // canonical band_* fields as a fraction for the percent, and clears the
-    // base/cap/tier fields it replaces.
-    sandbox.selectSizingOption(1, 'F');
-    await new Promise((r) => setTimeout(r, 10));
-    sizingResults.push({
-      label: 'selectSizingOption F seeds the band schedule and clears base/tier',
-      ok: num('sizeBandStep-1') === 10000 && num('sizeBandPerStep-1') === 1000
-          && num('sizeBandBelow-1') === 0.10 && num('sizeBandMax-1') === 10000
-          && num('sizeBaseUsd-1') === null && num('sizeBasePct-1') === null
-          && num('sizeTierThreshold-1') === null,
-    });
-
-    // Switching F -> A must clear the band fields back out.
-    sandbox.selectSizingOption(1, 'A');
-    await new Promise((r) => setTimeout(r, 10));
-    sizingResults.push({
-      label: 'selectSizingOption A after F clears the band fields',
-      ok: num('sizeBandStep-1') === null && num('sizeBandPerStep-1') === null,
-    });
-
-    // _inferAndSelectSizingOption round-trips a saved F-shaped policy.
-    sandbox._inferAndSelectSizingOption(1, {
-      base_risk_usd: null, base_risk_pct: null, roll_in_pct: null, cap_abs_usd: null, cap_pct: null,
-      tier_threshold_usd: null, tier_flat_usd: null,
-      band_step_usd: 10000, band_risk_per_step_usd: 1000, band_below_pct: 0.10, band_max_risk_usd: 10000,
-    });
-    const cardF = sandbox.document.getElementById('sizeOpt-F-1');
-    sizingResults.push({ label: '_inferAndSelectSizingOption recognizes a saved Option F policy', ok: cardF.classList.contains('selected') === true });
-
-    // A. Fixed Dollar -- picking the card with no prior value seeds the
-    // doc's own $100 default and clears every other canonical field.
-    sandbox.selectSizingOption(1, 'A');
-    await new Promise((r) => setTimeout(r, 10));
-    sizingResults.push({ label: 'selectSizingOption A seeds base_risk_usd=100', ok: num('sizeBaseUsd-1') === 100 && num('sizeBasePct-1') === null });
-
-    // B. Percent of Balance, Capped -- the validated rule's own defaults
-    // (10%, $2,500 cap), and editing the field re-syncs + re-previews.
-    sandbox.selectSizingOption(1, 'B');
-    await new Promise((r) => setTimeout(r, 10));
-    let ok = num('sizeBasePct-1') === 0.10 && num('sizeCapUsd-1') === 2500 && num('sizeBaseUsd-1') === null;
-    sandbox.document.getElementById('sizeB_pct-1').value = '25';
-    sandbox.onSizingOptionFieldChange(1, 'B');
-    await new Promise((r) => setTimeout(r, 500));   // clears the 400ms debounce
-    ok = ok && num('sizeBasePct-1') === 0.25;
-    sizingResults.push({ label: 'selectSizingOption B seeds+resyncs base_risk_pct/cap_abs_usd', ok });
-
-    // C. Roll the Profits -- Andy's own $100/100% example, roll_in_pct
-    // stored as a fraction (1.0), not the raw "100" the field shows.
-    sandbox.selectSizingOption(1, 'C');
-    await new Promise((r) => setTimeout(r, 10));
-    sizingResults.push({ label: 'selectSizingOption C seeds roll_in_pct as a fraction', ok: num('sizeBaseUsd-1') === 100 && num('sizeRollPct-1') === 1.0 });
-
-    // D vs E -- same underlying shape (base_risk_pct, no cap), different
-    // labels/defaults; confirms both write the SAME canonical field.
-    sandbox.selectSizingOption(1, 'D');
-    await new Promise((r) => setTimeout(r, 10));
-    const dPct = num('sizeBasePct-1');
-    sandbox.selectSizingOption(1, 'E');
-    await new Promise((r) => setTimeout(r, 10));
-    const ePct = num('sizeBasePct-1');
-    sizingResults.push({ label: 'D and E both drive base_risk_pct with no cap, different defaults', ok: dPct === 0.10 && ePct === 0.01 && num('sizeCapUsd-1') === null });
-
-    // Editing a raw/advanced field directly deselects all 5 guided cards.
-    sandbox.selectSizingOption(1, 'A');
-    await new Promise((r) => setTimeout(r, 10));
-    sandbox.document.getElementById('sizeBaseUsd-1').value = '250';
-    sandbox.onRawFieldChange(1);
-    await new Promise((r) => setTimeout(r, 500));
-    const cardA = sandbox.document.getElementById('sizeOpt-A-1');
-    sizingResults.push({ label: 'onRawFieldChange deselects the guided cards', ok: cardA.classList.contains('selected') === false });
-
-    // _inferAndSelectSizingOption round-trip: a saved B-shaped policy is
-    // correctly re-selected on load, an unrecognized (old scale_with_
-    // account) shape correctly falls back to "no option matches."
-    sandbox._inferAndSelectSizingOption(1, { base_risk_usd: null, base_risk_pct: 0.10, roll_in_pct: null, cap_abs_usd: 2500, cap_pct: null, tier_threshold_usd: null, tier_flat_usd: null });
-    const cardB = sandbox.document.getElementById('sizeOpt-B-1');
-    sizingResults.push({ label: '_inferAndSelectSizingOption recognizes a saved Option B policy', ok: cardB.classList.contains('selected') === true });
-
-    sandbox._inferAndSelectSizingOption(1, { base_risk_usd: null, base_risk_pct: 0.10, roll_in_pct: null, cap_abs_usd: null, cap_pct: null, tier_threshold_usd: 10000, tier_flat_usd: 1000 });
-    const noteEl = sandbox.document.getElementById('sizingCustomNote-1');
-    const anySelected = ['F', 'A', 'B', 'C', 'D', 'E'].some((c) => sandbox.document.getElementById(`sizeOpt-${c}-1`).classList.contains('selected'));
-    sizingResults.push({ label: '_inferAndSelectSizingOption falls back to custom for an old scale_with_account-shaped policy', ok: !anySelected && noteEl.style.display === 'block' });
-  } catch (e) {
-    sizingResults.push({ label: 'sizing option wizard', ok: false, error: e.message });
-  }
-
   // createAccount() (2026-09-07) -- real incident this session: an admin
   // creating an account for someone else got ZERO visible confirmation
   // (the new account correctly does not appear in the CREATOR's own list
@@ -378,7 +282,7 @@ async function main() {
     createAccountResults.push({ label: 'createAccount success messaging', ok: false, error: e.message });
   }
 
-  const allResults = timestampResults.concat(results).concat(sizingResults).concat(createAccountResults);
+  const allResults = timestampResults.concat(results).concat(createAccountResults);
   console.log(JSON.stringify(allResults, null, 2));
   process.exit(allResults.some((r) => !r.ok) ? 1 : 0);
 }

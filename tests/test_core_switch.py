@@ -1,6 +1,6 @@
 """Core Switch (the long-term BTC track) -- signal parity with the Kabroda AI
 Brain's tested rule, every engine branch (DRY_RUN and LIVE with a fake
-exchange), the Traveler skip for a dedicated account, and the config route.
+exchange), the LIVE gate, and the config route.
 Spec: Brain repo ANDY/BTC_CORE_SWITCH_GO_LIVE_SPEC.md section 7 step 2."""
 import asyncio
 import csv
@@ -403,21 +403,24 @@ def test_two_longs_is_ambiguous():
     assert pos is None and "ambiguous" in err
 
 
-# ------------------------------------------------------------------ Traveler skip
+# ------------------------------------------------------------------ LIVE gate (replaces the Traveler sizing gate, 2026-12-05 strip)
 
-def test_traveler_skips_core_switch_account(db, monkeypatch):
-    import executor_engine
-    import executor_plan_builder
-
-    async def boom(*a, **k):
-        raise AssertionError("Traveler must not build an order for a Core Switch account")
-
-    monkeypatch.setattr(executor_plan_builder, "build_hypothetical_traveler_order", boom)
-    acct, _ = _setup(db, mode="LIVE")
-    _run(executor_engine._process_traveler_account(db, MagicMock(), acct))      # returns quietly
-    other, _ = _setup(db, mode="LIVE", dedicated=False)                          # same account, not dedicated
-    with pytest.raises(AssertionError):
-        _run(executor_engine._process_traveler_account(db, MagicMock(), other))  # would reach the order builder
+def test_going_live_needs_credentials_allocation_and_phrase(db):
+    acct = ea.create_account(db, user_id=1, label="cs_gate")
+    db.commit()
+    with pytest.raises(ValueError, match="credentials"):
+        ea.set_account_mode(db, acct, "LIVE", by="t", confirm=ea.LIVE_TRADING_CONFIRM_PHRASE)
+    ea.set_credentials(db, acct, api_key="k", api_secret="s", set_by="t")
+    with pytest.raises(ValueError, match="allocation"):
+        ea.set_account_mode(db, acct, "LIVE", by="t", confirm=ea.LIVE_TRADING_CONFIRM_PHRASE)
+    db.add(CoreSwitchConfig(account_id=acct.id, enabled=False, allocation_usd=500.0, drawdown_pause_pct=0.4, paused=False))
+    db.commit()
+    with pytest.raises(ValueError, match="confirm phrase"):
+        ea.set_account_mode(db, acct, "LIVE", by="t", confirm="nope")
+    ea.set_account_mode(db, acct, "LIVE", by="t", confirm=ea.LIVE_TRADING_CONFIRM_PHRASE)
+    assert acct.mode == "LIVE"
+    ea.set_account_mode(db, acct, "DRY_RUN", by="t")          # back down needs nothing
+    assert acct.mode == "DRY_RUN"
 
 
 # ------------------------------------------------------------------ config route

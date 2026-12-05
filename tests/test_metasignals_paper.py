@@ -172,22 +172,6 @@ def test_iron_wall_no_forbidden_imports(filename):
             assert not name.startswith(forbidden), f"{filename} imports forbidden module {name!r}"
 
 
-def test_no_traveler_or_alt_matrix_module_imports_metasignals():
-    """The reverse direction -- nothing in the existing Traveler or Alt
-    Matrix lineage should ever need to import a metasignals_* module."""
-    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    traveler_and_altmatrix_files = (
-        _glob.glob(os.path.join(root, "gate_traveler.py"))
-        + _glob.glob(os.path.join(root, "traveler_*.py"))
-        + _glob.glob(os.path.join(root, "alt_matrix_*.py"))
-    )
-    assert traveler_and_altmatrix_files, "expected to find at least the Traveler/Alt Matrix files"
-    for path in traveler_and_altmatrix_files:
-        names = _imported_module_names(path)
-        for name in names:
-            assert not name.startswith("metasignals_"), f"{os.path.basename(path)} imports {name!r}"
-
-
 # ============================================================== discord content parser
 
 def test_parse_discord_alert_returns_none_on_no_match():
