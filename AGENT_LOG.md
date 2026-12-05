@@ -11621,3 +11621,9 @@ Andy, same day: short-term alerts do NOT come through kabroda.com ("I don't need
 kabroda.com doing any of that... built into TradingView so I can look at it on the
 charts"). The site is Core Switch + MetaSignals only; no TradingView alert receiver
 is to be built here. CLAUDE.md / AGENTS.md updated.
+
+## 2026-12-05 — FROM: Claude Code — FOR: both
+STATUS: open
+Pushed `main` to GitHub on Andy's go: 62ac753..1f69fbf (Core Switch f1582ea, strip
+ebefa56 + 102b09e, docs 1f69fbf). Live is still 62ac753 until Andy runs the Render
+Manual Deploy.
