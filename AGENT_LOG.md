@@ -11614,3 +11614,10 @@ NOT deployed. Everything removed is at git tag `archive/pre-strip-2026-12-05`.
 - Tests: 489 pass (12 tests of removed code went with it; 4 new strip checks).
   Local browser check on a database that still holds the old tables: boots
   clean, all kept pages render, removed pages 404, no errors in the log.
+
+## 2026-12-05 — FROM: Claude Code — FOR: both
+STATUS: open
+Andy, same day: short-term alerts do NOT come through kabroda.com ("I don't need
+kabroda.com doing any of that... built into TradingView so I can look at it on the
+charts"). The site is Core Switch + MetaSignals only; no TradingView alert receiver
+is to be built here. CLAUDE.md / AGENTS.md updated.

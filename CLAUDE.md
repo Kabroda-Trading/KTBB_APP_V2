@@ -5,7 +5,7 @@ version described systems that are gone (Traveler, V2 Crown, Gravity Map, Alt Ma
 recoverable from git tag `archive/pre-strip-2026-12-05`.
 
 ## What the site is (Andy, 2026-12-05)
-kabroda.com runs three things, no more:
+kabroda.com runs two things, no more:
 1. **Core Switch:** the long-term BTC track, fully automated. Each day it's either 1× long BTCUSDT perp on Bitunix
    (UP: yesterday's daily close above the 50-day average) or flat. Files: `core_switch_signal.py` (rule),
    `core_switch_market.py` (daily candles), `core_switch_executor.py` (Bitunix calls), `core_switch_engine.py`
@@ -15,8 +15,8 @@ kabroda.com runs three things, no more:
    `POST /api/metasignals/alert` → triage (`metasignals_triage.py`) → paper desk (`metasignals_paper_engine.py`,
    `metasignals_watcher.py`, `metasignals_radar.py`). Paper only; never touches real capital. Spec:
    `METASIGNALS_TRIAGE_AND_EXECUTION_SPEC.md` and the `CC_WORK_ORDER_METASIGNALS_*.md` files.
-3. **Short-term TradingView alerts:** not built. The Brain's blueprint step S7 adds a receiver here, and only for
-   setups that pass testing.
+Short-term trading is NOT on this site (Andy, 2026-12-05): it lives in TradingView, with KB indicators and
+TradingView's own alerts to his phone. Don't build an alert receiver here.
 
 Plumbing they share: login/users (`auth.py`), accounts + API keys + DRY_RUN/LIVE + kill switches
 (`executor_accounts.py`, `executor_control.py`, `executor_crypto.py`, `executor_bitunix_client.py`,
