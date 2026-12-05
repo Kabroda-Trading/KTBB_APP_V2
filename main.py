@@ -23,7 +23,7 @@ from typing import Any, Dict, Optional
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Form, HTTPException, Depends
+from fastapi import FastAPI, Request, Form, HTTPException, Depends, BackgroundTasks
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response, FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
@@ -482,6 +482,62 @@ async def page_metasignals_desk(request: Request, db: Session = Depends(get_db))
     from database import ExecutorAccount as _ExecutorAccount
     ctx["executor_accounts"] = db.query(_ExecutorAccount).order_by(_ExecutorAccount.id).all()
     return _template_or_fallback(request, templates, "metasignals_desk.html", ctx)
+
+# ---------------------------------------------------------
+# KB Alerts (2026-12-05, Andy): TradingView webhook -> saved row -> one Telegram message -> /alerts page with a
+# tap-for-details card per setup. Logic and setup cards: kb_alerts.py.
+# ---------------------------------------------------------
+@app.post("/api/kb/alerts/in/{token}")
+async def api_kb_alert_in(token: str, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
+    import kb_alerts
+    from database import KbAlert as _KbAlert
+    ok = kb_alerts.token_ok(token)
+    if ok is None:
+        return JSONResponse({"ok": False, "error": "KB alerts not configured"}, status_code=503)
+    if not ok:
+        return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+    body = await request.body()
+    if len(body) > kb_alerts.MAX_BODY:
+        return JSONResponse({"ok": False, "error": "too large"}, status_code=413)
+    raw = body.decode("utf-8", errors="replace")
+    row = _KbAlert(raw=raw, **kb_alerts.parse(raw))
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    link = (PUBLIC_BASE_URL.rstrip("/") or "") + f"/alerts?id={row.id}"
+    background.add_task(kb_alerts.send_telegram_for, row.id, link)
+    return JSONResponse({"ok": True, "id": row.id})
+
+
+@app.get("/api/kb/alerts")
+async def api_kb_alerts_list(request: Request, after_id: int = 0, limit: int = 200, db: Session = Depends(get_db)):
+    ctx = get_user_context(request, db)
+    if not ctx.get("is_admin"):
+        return JSONResponse({"ok": False, "error": "Admin only."}, status_code=403)
+    import kb_alerts
+    from database import KbAlert as _KbAlert
+    limit = max(1, min(int(limit), 500))
+    q = db.query(_KbAlert)
+    if after_id:
+        q = q.filter(_KbAlert.id > after_id)
+    rows = q.order_by(_KbAlert.id.desc()).limit(limit).all()
+    return JSONResponse({"ok": True, "alerts": [kb_alerts.row_dict(r) for r in rows]})
+
+
+@app.get("/alerts")
+async def page_kb_alerts(request: Request, db: Session = Depends(get_db)):
+    """Admin-only: one global feed of Andy's own TradingView alerts (same reasoning as /admin/metasignals)."""
+    ctx = get_user_context(request, db)
+    if not ctx.get("is_logged_in"):
+        return RedirectResponse("/login", status_code=303)
+    if not ctx.get("is_admin"):
+        return HTMLResponse("<h2>Admin only.</h2>", status_code=403)
+    import kb_alerts
+    ctx["cards_json"] = json.dumps(kb_alerts.CARDS)
+    ctx["kb_configured"] = bool(os.getenv(kb_alerts.ENV_TOKEN))
+    ctx["kb_telegram"] = bool(kb_alerts.telegram_enabled() and kb_alerts.telegram_chat_id() and os.getenv("TELEGRAM_BOT_TOKEN"))
+    return _template_or_fallback(request, templates, "kb_alerts.html", ctx)
+
 
 @app.post("/api/admin/test-notify")
 async def api_admin_test_notify(request: Request, db: Session = Depends(get_db)):

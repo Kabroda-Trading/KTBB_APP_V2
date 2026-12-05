@@ -11641,3 +11641,19 @@ not deployed):
   Page: ADD FUNDS on step 3; status line shows "put in".
 - 5 new tests; full suite 494 pass. Local browser: ADD FUNDS 100 -> book and
   put-in 1000 -> 1100.
+
+## 2026-12-05 — FROM: Claude Code — FOR: both
+STATUS: open
+KB Alerts (Andy: "a cleaner way to get alerts... kabroda.com could have a scan page with clean alerts and details";
+reverses the same day's "no receiver here"). Branch `feature/kb-alerts` from `main` 70aaaec; not pushed, not deployed.
+- `POST /api/kb/alerts/in/<KB_ALERTS_TOKEN>`: TradingView webhook (no headers possible, so the token is in the path;
+  fails closed with 503 when unset, 403 on a wrong token, 413 over 16 KB). Saves a `KbAlert` row (new table) and
+  answers at once; TradingView cancels after 3 s. One Telegram message after, via `notify._send_telegram_raw` to
+  `KB_ALERTS_TELEGRAM_CHAT_ID` or `TELEGRAM_CHAT_ID` (`KB_ALERTS_TELEGRAM=0` turns it off).
+- Bodies: KB JSON from KB Setup Board v2 ({"kb":1,"setup","side","symbol","tf","price","stop","target"}) or any
+  plain-text alert, kept as sent; a known setup name in the text attaches its card.
+- `/alerts` (admin): newest first, filters, refresh every 30 s, tap = card (what it is, how it's traded, record,
+  "candidate, not passed") + the message as sent. ALERTS link in the admin nav.
+- Tests: tests/test_kb_alerts.py (10); test_site_strip KEPT_TABLES += kb_alerts. Full suite 504 passed.
+  Local browser check (throwaway sqlite, local test admin): list, pop-up, phone width, UTF-8 text.
+- To go live (Andy's go): set KB_ALERTS_TOKEN in Render (Andy makes it; it's a secret), push, manual deploy.

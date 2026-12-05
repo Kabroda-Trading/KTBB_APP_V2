@@ -894,3 +894,27 @@ class MetaSignalsPaperLedger(Base):
     notes = Column(Text, nullable=True)
 
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+
+# ---------------------------------------------------------
+# KB Alerts (2026-12-05, Andy: "a cleaner way to get alerts... kabroda.com could have a scan page with clean alerts and
+# details of the type of alert it is"). One row per TradingView webhook POST to /api/kb/alerts/in/<token>, saved before
+# anything else is done with it. New table, picked up by create_all(); every column is nullable or has a Python
+# default only on a new table, so there's no old-row problem. Code: kb_alerts.py.
+# ---------------------------------------------------------
+class KbAlert(Base):
+    __tablename__ = "kb_alerts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    received_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False, index=True)
+    kind = Column(String, nullable=True)          # "kb" (JSON from a KB indicator) | "text" (any other alert)
+    setup = Column(String, nullable=True)         # card code, e.g. "NM1"; None when no card matches
+    side = Column(String, nullable=True)          # "long" | "short" | None
+    symbol = Column(String, nullable=True)
+    timeframe = Column(String, nullable=True)
+    price = Column(Float, nullable=True)
+    stop = Column(Float, nullable=True)
+    target = Column(Float, nullable=True)
+    title = Column(String, nullable=True)         # one line for the list
+    raw = Column(Text, nullable=True)             # the exact body TradingView sent
+    telegram_sent = Column(Boolean, nullable=True)

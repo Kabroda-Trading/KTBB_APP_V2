@@ -5,7 +5,7 @@ version described systems that are gone (Traveler, V2 Crown, Gravity Map, Alt Ma
 recoverable from git tag `archive/pre-strip-2026-12-05`.
 
 ## What the site is (Andy, 2026-12-05)
-kabroda.com runs two things, no more:
+kabroda.com runs three things, no more:
 1. **Core Switch:** the long-term BTC track, fully automated. Each day it's either 1× long BTCUSDT perp on Bitunix
    (UP: yesterday's daily close above the 50-day average) or flat. Files: `core_switch_signal.py` (rule),
    `core_switch_market.py` (daily candles), `core_switch_executor.py` (Bitunix calls), `core_switch_engine.py`
@@ -15,8 +15,11 @@ kabroda.com runs two things, no more:
    `POST /api/metasignals/alert` → triage (`metasignals_triage.py`) → paper desk (`metasignals_paper_engine.py`,
    `metasignals_watcher.py`, `metasignals_radar.py`). Paper only; never touches real capital. Spec:
    `METASIGNALS_TRIAGE_AND_EXECUTION_SPEC.md` and the `CC_WORK_ORDER_METASIGNALS_*.md` files.
-Short-term trading is NOT on this site (Andy, 2026-12-05): it lives in TradingView, with KB indicators and
-TradingView's own alerts to his phone. Don't build an alert receiver here.
+3. **KB Alerts** (Andy, 2026-12-05, reversing the same day's "no alert receiver here"): TradingView alerts (Webhook URL
+   `https://<site>/api/kb/alerts/in/<KB_ALERTS_TOKEN>`) -> saved `KbAlert` row -> one Telegram message (background) ->
+   admin page `/alerts` with a tap-for-details card per setup. Code: `kb_alerts.py` (setup cards, parsing), routes in
+   `main.py`, `templates/kb_alerts.html`. Short-term trading itself stays in TradingView; the site only collects and
+   explains the alerts. TradingView needs an answer within 3 s, so the route saves and answers before the phone message.
 
 Plumbing they share: login/users (`auth.py`), accounts + API keys + DRY_RUN/LIVE + kill switches
 (`executor_accounts.py`, `executor_control.py`, `executor_crypto.py`, `executor_bitunix_client.py`,
@@ -36,13 +39,14 @@ pip install -r requirements.txt
 python -m uvicorn main:app --port 8000      # run from the repo root (templates path is relative)
 python -m pytest -q                          # 485 tests as of 2026-12-05
 ```
-Pages: `/login`, `/admin/executor` (ACCOUNTS & CORE SWITCH), `/admin/metasignals` (admin), `/account`, `/admin`.
+Pages: `/login`, `/alerts` (admin, KB Alerts), `/admin/executor` (ACCOUNTS & CORE SWITCH), `/admin/metasignals` (admin), `/account`, `/admin`.
 `/` sends admins to the MetaSignals desk and everyone else to the accounts page.
 
 ## Environment variables
 `DATABASE_URL` (default sqlite; prod Postgres), `SESSION_SECRET`, `PUBLIC_BASE_URL`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`
 (bootstrap admin), `EXECUTOR_CREDENTIAL_KEY` (Fernet key for stored exchange keys; required for credentials),
-`BRAIN_READONLY_API_KEY`, `METASIGNALS_SECRET_KEY` (or `METASIGNALS_INGEST_SECRET`),
+`BRAIN_READONLY_API_KEY`, `KB_ALERTS_TOKEN` (KB Alerts webhook secret; optional `KB_ALERTS_TELEGRAM=0` to stop phone
+messages, `KB_ALERTS_TELEGRAM_CHAT_ID` to send them somewhere other than `TELEGRAM_CHAT_ID`), `METASIGNALS_SECRET_KEY` (or `METASIGNALS_INGEST_SECRET`),
 `METASIGNALS_MAX_CONCURRENT_POSITIONS`, `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`SMTP_DEST`,
 `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`, `RENDER_GIT_COMMIT` (set by Render). `ANTHROPIC_API_KEY` is no longer read.
 
@@ -60,7 +64,8 @@ Started in `lifespan()` in `main.py`: the Core Switch daily loop and the MetaSig
 
 ## Public endpoints (no login)
 `/health`, `/sw.js`, `GET /api/metasignals/snapshot`, `GET /api/metasignals/audit` (paper-desk data only). The
-MetaSignals ingest routes need the `X-Kabroda-Secret` header. The Brain API needs `X-API-Key`. Don't add account
+MetaSignals ingest routes need the `X-Kabroda-Secret` header. `POST /api/kb/alerts/in/<token>` needs the KB Alerts token in
+the path (TradingView can't send headers); fails closed when unset. The Brain API needs `X-API-Key`. Don't add account
 or user data to any public response.
 
 ## Reading DeepSeek/Antigravity's history

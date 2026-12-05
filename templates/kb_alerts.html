@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>KABRODA // ALERTS</title>
+    {% include 'pwa_head.html' %}
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/site.css">
+    <style>
+        body { background: #140d09; color: #f2e3cf; font-family: 'Inter', sans-serif; margin: 0; }
+        .wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+        h1 { font-family: 'JetBrains Mono'; font-size: 16px; letter-spacing: 1px; color: #f2e3cf; margin: 8px 0 4px; }
+        .sub { font-size: 12px; color: #a8927a; margin-bottom: 12px; }
+        .warn { background: rgba(250,204,21,0.08); border: 1px solid rgba(250,204,21,0.35); color: #facc15; font-size: 12px; padding: 8px 10px; border-radius: 6px; margin-bottom: 10px; }
+        .filters { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+        .filters button { background: #1f150f; color: #d6c2a8; border: 1px solid #3a2a1e; border-radius: 16px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+        .filters button.on { background: #c8813a; color: #140d09; border-color: #c8813a; font-weight: 700; }
+        .alert { display: flex; gap: 10px; align-items: flex-start; background: #1b120c; border: 1px solid #2e2016; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+        .alert:hover { border-color: #c8813a; }
+        .alert.new { animation: flash 2s ease-out; }
+        @keyframes flash { from { background: #3a2a1e; } to { background: #1b120c; } }
+        .badge { font-family: 'JetBrains Mono'; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 4px; white-space: nowrap; }
+        .b-NM1 { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.4); }
+        .b-NM2 { background: rgba(192,132,252,0.15); color: #c084fc; border: 1px solid rgba(192,132,252,0.4); }
+        .b-RS { background: rgba(45,212,191,0.12); color: #2dd4bf; border: 1px solid rgba(45,212,191,0.4); }
+        .b-other { background: rgba(148,163,184,0.12); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+        .side-long { color: #34d399; font-weight: 700; }
+        .side-short { color: #f87171; font-weight: 700; }
+        .main { flex: 1; min-width: 0; }
+        .t1 { font-size: 14px; font-weight: 600; color: #f8ead6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .t2 { font-size: 12px; color: #a8927a; font-family: 'JetBrains Mono'; margin-top: 3px; }
+        .when { font-size: 11px; color: #8a755f; white-space: nowrap; font-family: 'JetBrains Mono'; }
+        .empty { color: #8a755f; font-size: 13px; padding: 30px 0; text-align: center; }
+        .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
+        .modal-bg.show { display: flex; }
+        .modal { background: #1b120c; border: 1px solid #3a2a1e; border-radius: 12px 12px 0 0; width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto; padding: 16px 18px 24px; }
+        @media (min-width: 700px) { .modal-bg { align-items: center; } .modal { border-radius: 12px; } }
+        .modal h2 { font-size: 17px; margin: 6px 0 2px; color: #f8ead6; }
+        .modal .status { display: inline-block; margin: 6px 0 10px; font-size: 12px; color: #facc15; }
+        .modal h3 { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #c8813a; margin: 14px 0 4px; font-family: 'JetBrains Mono'; }
+        .modal p { font-size: 14px; line-height: 1.5; margin: 0; color: #e8d6bf; }
+        .lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+        .lv div { background: #140d09; border: 1px solid #2e2016; border-radius: 6px; padding: 8px; text-align: center; }
+        .lv span { display: block; font-size: 10px; color: #8a755f; text-transform: uppercase; letter-spacing: 1px; }
+        .lv b { font-family: 'JetBrains Mono'; font-size: 14px; color: #f8ead6; }
+        pre.raw { white-space: pre-wrap; word-break: break-word; background: #140d09; border: 1px solid #2e2016; border-radius: 6px; padding: 10px; font-size: 12px; color: #d6c2a8; font-family: 'JetBrains Mono'; margin: 4px 0 0; }
+        .close { float: right; background: none; border: none; color: #a8927a; font-size: 22px; cursor: pointer; }
+        .foot { font-size: 11px; color: #8a755f; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    {% include 'nav.html' %}
+    <div class="wrap">
+        <h1>ALERTS</h1>
+        <div class="sub">Every TradingView alert sent here, newest first. Tap one for what it means. Updates every 30 seconds.</div>
+        {% if not kb_configured %}<div class="warn">Not receiving yet: KB_ALERTS_TOKEN isn't set on the server.</div>{% endif %}
+        {% if not kb_telegram %}<div class="warn">Phone messages are off: Telegram isn't configured on the server (TELEGRAM_BOT_TOKEN and a chat id).</div>{% endif %}
+        <div class="filters" id="filters">
+            <button data-f="all" class="on">All</button>
+            <button data-f="kb">KB setups</button>
+            <button data-f="NM1">NM1</button>
+            <button data-f="NM2">NM2</button>
+            <button data-f="RS">RS</button>
+            <button data-f="other">Other alerts</button>
+        </div>
+        <div id="list"><div class="empty">Loading…</div></div>
+        <div class="foot">None of the KB setups has passed the full test after costs. You decide every trade. Education only, not financial advice.</div>
+    </div>
+
+    <div class="modal-bg" id="modalBg">
+        <div class="modal" id="modal"></div>
+    </div>
+
+<script>
+const CARDS = {{ cards_json | safe }};
+let ALERTS = [];
+let FILTER = 'all';
+let LAST_ID = 0;
+let FIRST_LOAD = true;
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function px(x) { if (x == null) return '-'; return Math.abs(x) >= 100 ? x.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1}) : String(+x.toPrecision(4)); }
+function when(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const today = new Date();
+    const t = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+    return d.toDateString() === today.toDateString() ? t : d.toLocaleDateString([], {month: 'short', day: 'numeric'}) + ' ' + t;
+}
+function badge(a) {
+    const code = a.setup && CARDS[a.setup] ? a.setup : null;
+    return `<span class="badge ${code ? 'b-' + code : 'b-other'}">${esc(code || (a.kind === 'kb' ? (a.setup || 'KB') : 'ALERT'))}</span>`;
+}
+function matches(a) {
+    if (FILTER === 'all') return true;
+    if (FILTER === 'kb') return a.kind === 'kb';
+    if (FILTER === 'other') return a.kind !== 'kb';
+    return a.setup === FILTER;
+}
+function line2(a) {
+    if (a.kind !== 'kb') return esc((a.raw || '').split('\n').slice(1).join(' ').slice(0, 120));
+    const parts = [];
+    if (a.symbol) parts.push(esc(a.symbol) + (a.tf_label ? ' ' + esc(a.tf_label) : ''));
+    if (a.setup === 'RS') parts.push('close ' + px(a.price));
+    else parts.push('close ' + px(a.price) + ' · stop ' + px(a.stop) + ' · 3R ' + px(a.target));
+    return parts.join(' · ');
+}
+function render() {
+    const el = document.getElementById('list');
+    const rows = ALERTS.filter(matches);
+    if (!rows.length) { el.innerHTML = '<div class="empty">No alerts yet.</div>'; return; }
+    el.innerHTML = rows.map(a => {
+        const side = a.side ? `<span class="side-${a.side}">${a.side.toUpperCase()}</span> ` : '';
+        const name = a.kind === 'kb' && CARDS[a.setup] ? esc(CARDS[a.setup].name) : esc(a.title);
+        return `<div class="alert${a._new ? ' new' : ''}" data-id="${a.id}">
+            ${badge(a)}
+            <div class="main"><div class="t1">${side}${name}</div><div class="t2">${line2(a)}</div></div>
+            <div class="when">${esc(when(a.received_at))}</div></div>`;
+    }).join('');
+    ALERTS.forEach(a => { a._new = false; });
+}
+function openAlert(id) {
+    const a = ALERTS.find(x => x.id === id);
+    if (!a) return;
+    const card = a.setup ? CARDS[a.setup] : null;
+    let h = `<button class="close" onclick="closeModal()">×</button>${badge(a)}`;
+    if (a.kind === 'kb') {
+        h += `<h2>${a.side ? `<span class="side-${a.side}">${a.side.toUpperCase()}</span> ` : ''}${esc(card ? card.name : a.title)}</h2>`;
+        h += `<div class="t2">${esc(a.symbol || '')} ${esc(a.tf_label || '')} · ${esc(when(a.received_at))}</div>`;
+        if (a.setup === 'RS') {
+            h += `<div class="lv"><div><span>Close</span><b>${px(a.price)}</b></div><div><span>2 ATR its way</span><b>${px(a.target)}</b></div><div><span>2 ATR against</span><b>${px(a.stop)}</b></div></div>`;
+        } else {
+            h += `<div class="lv"><div><span>Signal close</span><b>${px(a.price)}</b></div><div><span>Stop</span><b>${px(a.stop)}</b></div><div><span>3R target</span><b>${px(a.target)}</b></div></div>`;
+            h += `<p style="font-size:12px;color:#8a755f;margin-top:6px;">The trade enters at the next candle's open, so the board on the chart redraws the 3R target from that price.</p>`;
+        }
+    } else {
+        h += `<h2>${esc(a.title)}</h2><div class="t2">${esc(when(a.received_at))}</div>`;
+    }
+    if (card) {
+        h += `<div class="status">${esc(card.status)}</div>`;
+        h += `<h3>What it is</h3><p>${esc(card.what)}</p>`;
+        h += `<h3>How it's traded</h3><p>${esc(card.levels)}</p>`;
+        h += `<h3>Its record</h3><p>${esc(card.record)}</p>`;
+    } else {
+        h += `<h3>About this alert</h3><p>No KB card for this alert type: it's shown exactly as TradingView sent it.</p>`;
+    }
+    h += `<h3>Message as sent</h3><pre class="raw">${esc(a.raw)}</pre>`;
+    document.getElementById('modal').innerHTML = h;
+    document.getElementById('modalBg').classList.add('show');
+}
+function closeModal() { document.getElementById('modalBg').classList.remove('show'); }
+document.getElementById('modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+document.getElementById('list').addEventListener('click', e => {
+    const row = e.target.closest('.alert');
+    if (row) openAlert(+row.dataset.id);
+});
+document.getElementById('filters').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    FILTER = b.dataset.f;
+    document.querySelectorAll('#filters button').forEach(x => x.classList.toggle('on', x === b));
+    render();
+});
+async function load() {
+    try {
+        const r = await fetch('/api/kb/alerts?after_id=' + LAST_ID, {credentials: 'same-origin'});
+        if (!r.ok) return;
+        const j = await r.json();
+        const fresh = (j.alerts || []);
+        if (!FIRST_LOAD) fresh.forEach(a => { a._new = true; });
+        if (fresh.length) {
+            ALERTS = fresh.concat(ALERTS);
+            LAST_ID = Math.max(LAST_ID, ...fresh.map(a => a.id));
+        }
+        if (fresh.length || FIRST_LOAD) render();
+        if (FIRST_LOAD) {
+            FIRST_LOAD = false;
+            const want = +new URLSearchParams(location.search).get('id');
+            if (want) openAlert(want);
+        }
+    } catch (e) { /* keep the list as is */ }
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

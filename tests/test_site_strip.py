@@ -136,6 +136,7 @@ KEPT_TABLES = {
     "users", "notification_preferences", "executor_accounts", "executor_audit_log", "executor_global_config",
     "email_subscribers", "email_send_log", "core_switch_configs", "core_switch_days", "metasignals_raw_alerts",
     "metasignals_paper_accounts", "metasignals_plans", "metasignals_paper_orders", "metasignals_paper_ledger",
+    "kb_alerts",  # KB Alerts, added 2026-12-05 (Andy: clean TradingView alerts on the site)
 }
 
 
