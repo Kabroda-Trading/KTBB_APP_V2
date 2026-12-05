@@ -526,6 +526,20 @@ async function loadAccounts() {
                 </div>
                 <p class="empty" id="altMatrixSaveResult-${a.id}" style="margin-top:6px; display:none;"></p>
             </div>
+            <div class="setup-step" id="coreSwitch-${a.id}" style="border-color:#14532d; background:rgba(20,83,45,0.08);">
+                <div class="setup-step-title" style="color:#86efac;"><span class="setup-step-num">8</span> Core Switch (BTC long-term, daily)</div>
+                <p class="empty" style="padding:0 0 8px;">Once a day after 00:02 UTC: if yesterday's BTC close is above its 50-day average, hold a 1x BTCUSDT long; otherwise stay flat. Orders only on a change (about 20 a year). Enabling DEDICATES this account to Core Switch: the BTC Traveler stops trading it. Before LIVE, set BTCUSDT to 1x ISOLATED on Bitunix by hand -- the bot refuses to enter otherwise. Follows this account's mode (DRY_RUN simulates, no orders).</p>
+                <div class="risk-form">
+                    <label>Allocation (USDT)<input type="number" step="1" min="1" id="csAlloc-${a.id}"></label>
+                    <label style="flex-direction:row; align-items:center; gap:6px;"><input type="checkbox" id="csEnabled-${a.id}"> Enabled</label>
+                    <label style="flex-direction:row; align-items:center; gap:6px;"><input type="checkbox" id="csDedicate-${a.id}"> I understand this account becomes Core Switch only</label>
+                    <button class="btn btn-ok" onclick="saveCoreSwitchConfig(${a.id})" style="align-self:flex-end;">SAVE CORE SWITCH</button>
+                    <button class="btn" id="csResume-${a.id}" onclick="resumeCoreSwitch(${a.id})" style="align-self:flex-end; display:none;">RESUME AFTER PAUSE</button>
+                </div>
+                <p class="empty" id="csStatus-${a.id}" style="margin-top:6px;"></p>
+                <p class="empty" id="csSaveResult-${a.id}" style="margin-top:6px; display:none;"></p>
+                <div id="csDays-${a.id}"></div>
+            </div>
             ` : ''}
 
             ${(a.exchange || "").toLowerCase() === "tradovate" ? `
@@ -616,6 +630,7 @@ async function loadAccounts() {
         renderStrategyProfileSection(a.id, a);
         renderGoLiveSection(a.id, a);
         loadAltMatrixConfig(a.id);
+        if ((a.exchange || "").toLowerCase() !== "tradovate") loadCoreSwitchConfig(a.id);
         if ((a.exchange || "").toLowerCase() === "tradovate") {
             loadCmeConfig(a.id);
             document.getElementById(`cmeTvAccountId-${a.id}`).value = a.tradovate_account_id ?? "";
@@ -652,6 +667,52 @@ async function saveAltMatrixConfig(accountId) {
     }
     resultEl.textContent = `Saved: SOL ${resp.config.sol_enabled ? "enabled" : "disabled"}, ETH ${resp.config.eth_enabled ? "enabled" : "disabled"}.`;
     resultEl.style.color = "#6ee7b7";
+}
+
+// ------------------------------------------------------------------ Core Switch per-account config (Step 8)
+
+function _csFmt(v, d) { return (v === null || v === undefined) ? "-" : Number(v).toFixed(d); }
+
+async function loadCoreSwitchConfig(accountId) {
+    const resp = await api(`/api/executor/accounts/${accountId}/core-switch-config`);
+    if (!resp.ok) return;
+    const c = resp.config;
+    const allocEl = document.getElementById(`csAlloc-${accountId}`);
+    allocEl.value = c.allocation_usd ?? "";
+    allocEl.dataset.saved = c.allocation_usd ?? "";
+    document.getElementById(`csEnabled-${accountId}`).checked = !!c.enabled;
+    document.getElementById(`csDedicate-${accountId}`).checked = !!c.dedicated;
+    document.getElementById(`csResume-${accountId}`).style.display = c.paused ? "inline-block" : "none";
+    const pos = c.position_qty ? `LONG ${_csFmt(c.position_qty, 4)} BTC from ${_csFmt(c.position_entry_price, 1)}` : "FLAT";
+    document.getElementById(`csStatus-${accountId}`).innerHTML =
+        `${c.enabled ? "ON" : "OFF"} (${escapeHtml(c.account_mode)}) &middot; ${pos} &middot; book ${_csFmt(c.book_equity_usd, 2)} USDT` +
+        (c.paused ? ` &middot; <span style="color:#fca5a5;">PAUSED: ${escapeHtml(c.paused_reason)}</span>` : "");
+    const rows = (resp.days || []).slice(0, 10).map(d =>
+        `<tr><td>${escapeHtml(d.day_key)}</td><td>${escapeHtml(d.mode)}</td><td>${_csFmt(d.close_prev, 1)}</td><td>${_csFmt(d.sma50_prev, 1)}</td>` +
+        `<td>${escapeHtml(d.action)}</td><td>${escapeHtml(d.status)}</td><td>${escapeHtml(d.note)}</td></tr>`).join("");
+    document.getElementById(`csDays-${accountId}`).innerHTML = rows ?
+        `<table class="table" style="margin-top:6px; font-size:12px;"><tr><th>Day</th><th>Mode</th><th>Close</th><th>50-day</th><th>Action</th><th>Status</th><th>Note</th></tr>${rows}</table>` : "";
+}
+
+async function _postCoreSwitch(accountId, body) {
+    const resp = await api(`/api/executor/accounts/${accountId}/core-switch-config`, { method: "POST", body: JSON.stringify(body) });
+    const resultEl = document.getElementById(`csSaveResult-${accountId}`);
+    resultEl.style.display = "block";
+    resultEl.textContent = resp.ok ? "Saved." : (resp.error || "failed to save Core Switch config");
+    resultEl.style.color = resp.ok ? "#6ee7b7" : "#fca5a5";
+    if (resp.ok) loadCoreSwitchConfig(accountId);
+}
+
+async function saveCoreSwitchConfig(accountId) {
+    const body = { enabled: document.getElementById(`csEnabled-${accountId}`).checked };
+    const allocEl = document.getElementById(`csAlloc-${accountId}`);
+    if (allocEl.value !== "" && allocEl.value !== String(allocEl.dataset.saved)) body.allocation_usd = Number(allocEl.value);
+    if (document.getElementById(`csDedicate-${accountId}`).checked) body.confirm = "DEDICATE";
+    await _postCoreSwitch(accountId, body);
+}
+
+async function resumeCoreSwitch(accountId) {
+    await _postCoreSwitch(accountId, { resume: true });
 }
 
 // ------------------------------------------------------------------ CME per-account config (Step 7)

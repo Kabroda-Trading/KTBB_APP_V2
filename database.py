@@ -3469,6 +3469,67 @@ class AltMatrixConfig(Base):
 
 
 # ---------------------------------------------------------
+# CORE SWITCH (2026-12-05) -- the long-term BTC track, a fully isolated
+# subsystem (Brain repo ANDY/BTC_CORE_SWITCH_GO_LIVE_SPEC.md). Once a day at
+# the 00:00 UTC close: BTC close vs its 50-day average decides UP (1x long
+# BTCUSDT perp) or FLAT. Futures-only edition on day one because
+# executor_bitunix_client.py is futures-only. Same no-ForeignKey,
+# plain-Integer-id convention as Alt Matrix / CME; create_all()-provisioned.
+# ---------------------------------------------------------
+class CoreSwitchConfig(Base):
+    """One row per Core-Switch-enabled ExecutorAccount. allocation_usd is
+    the fixed USDT amount this system trades (never the whole balance).
+    book_equity_usd / high_water_usd drive the drawdown pause (spec 6)."""
+    __tablename__ = "core_switch_configs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    account_id = Column(Integer, nullable=False, unique=True, index=True)
+    enabled = Column(Boolean, nullable=False, default=False)
+    allocation_usd = Column(Float, nullable=True)
+    drawdown_pause_pct = Column(Float, nullable=False, default=0.40)
+    paused = Column(Boolean, nullable=False, default=False)
+    paused_reason = Column(String, nullable=True)
+    paused_at = Column(DateTime, nullable=True)
+    book_equity_usd = Column(Float, nullable=True)     # realized book: allocation + closed PnL - fees (sim in DRY_RUN)
+    high_water_usd = Column(Float, nullable=True)
+    position_qty = Column(Float, nullable=True)        # BTC held long by this system (0/None = flat)
+    position_entry_price = Column(Float, nullable=True)
+    position_id = Column(String, nullable=True)        # Bitunix positionId (LIVE only)
+
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+
+class CoreSwitchDay(Base):
+    """One row per account per UTC day: the signal, the action and its
+    result. The Brain compares these rows with its forward log
+    (forward_track.py); the mode must match on 100% of days."""
+    __tablename__ = "core_switch_days"
+
+    id = Column(Integer, primary_key=True, index=True)
+    account_id = Column(Integer, nullable=False, index=True)
+    day_key = Column(String, nullable=False, index=True)      # UTC day the mode applies to, "YYYY-MM-DD"
+    mode = Column(String, nullable=True)                      # UP | FLAT | None (no signal)
+    close_prev = Column(Float, nullable=True)                 # close of day_key - 1
+    sma50_prev = Column(Float, nullable=True)                 # 50-day average ending day_key - 1
+    prev_mode = Column(String, nullable=True)
+    action = Column(String, nullable=True)                    # ENTER_LONG | EXIT_LONG | HOLD | NONE
+    status = Column(String, nullable=False, default="PENDING")
+    # PENDING | DONE | WAITING_DATA | SKIPPED_NO_DATA | MISSED_WINDOW | BLOCKED | PAUSED | MISMATCH | REFUSED | ERROR
+    account_mode = Column(String, nullable=True)              # DRY_RUN | LIVE at decision time
+    qty = Column(Float, nullable=True)
+    fill_price = Column(Float, nullable=True)
+    exchange_order_id = Column(String, nullable=True)
+    fee_usd = Column(Float, nullable=True)
+    mark_equity_usd = Column(Float, nullable=True)            # book equity marked at close_prev
+    attempts = Column(Integer, nullable=False, default=0)
+    note = Column(String, nullable=True)
+
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+
+# ---------------------------------------------------------
 # CME MICRO FUTURES VIA TRADOVATE (2026-11-04) -- a FOURTH fully isolated
 # subsystem, mirroring Alt Matrix's own four-table shape immediately above
 # (same no-ForeignKey, plain-Integer-id-with-a-comment convention; same

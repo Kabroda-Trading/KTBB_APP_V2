@@ -11533,3 +11533,27 @@ shipped against it). Sets one explicit rule for any backtest-vs-live
 comparison: candles must be processed causally/in real arrival order with
 zero lookahead, across D1, D2, AND D3 (Andy's own correction -- not an
 entry-only concern). No code changed in this repo this entry.
+
+## 2026-12-05 — FROM: Claude Code — FOR: DeepSeek + Andy
+STATUS: open
+Core Switch (the Brain's long-term BTC system) built on branch
+`feature/core-switch` at Andy's go ("for kabroda.com build out the long term
+strategy"). NOT pushed, NOT deployed -- deploying needs Andy's separate go.
+Spec: Brain repo `ANDY/BTC_CORE_SWITCH_GO_LIVE_SPEC.md` (updated to match the build).
+- Rule: daily at 00:02 UTC, UP if yesterday's BTCUSDT close > its 50-day
+  average, else FLAT; orders only on a change (1x long / flash close).
+- Files: `core_switch_signal.py` (pure), `core_switch_market.py` (Bitunix 1d),
+  `core_switch_executor.py` (existing client calls only, never changes
+  leverage, refuses unless BTCUSDT reads 1x ISOLATION), `core_switch_engine.py`
+  (loop, one CoreSwitchDay row per account per day, terminal statuses never
+  re-run), new tables `core_switch_configs` / `core_switch_days` (create_all),
+  routes `GET/POST /api/executor/accounts/{id}/core-switch-config`, step-8 panel
+  on executor_admin.html, Brain endpoints `/api/brain/v1/core-switch/configs`
+  and `/days`.
+- Enabling needs confirm="DEDICATE": sets the account's market_type to
+  CORE_SWITCH, and `executor_engine._process_traveler_account` now returns early
+  for it, so the Traveler and Core Switch never share a BTCUSDT position.
+- Tests: `tests/test_core_switch.py` (31), incl. signal parity with the Brain's
+  own modes on 224 real days (`tests/fixtures/core_switch_brain_modes.csv`).
+- Known gap: funding paid isn't fetched; entry sizing leaves room for it
+  (min(book, 98% of free USDT)) and the Brain's monthly reconciliation covers it.

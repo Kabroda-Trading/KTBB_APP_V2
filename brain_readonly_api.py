@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from database import (CMEConfig, CMEOrder, CMEPlan, ExecutorAccount, ExecutorAuditLog, ExecutorGlobalConfig,
+from database import (CMEConfig, CMEOrder, CMEPlan, CoreSwitchConfig, CoreSwitchDay, ExecutorAccount, ExecutorAuditLog, ExecutorGlobalConfig,
                       get_db)
 
 # Market history (Andy 2026-11-18: "Kabroda.com would be a better route"): read-only historical bars from the same
@@ -148,6 +148,28 @@ async def brain_cme_orders(request: Request, since: Optional[str] = None, accoun
         q = q.filter(CMEOrder.account_id == account_id)
     rows = q.order_by(CMEOrder.id.desc()).limit(_limit(limit)).all()
     return _ok({"cme_orders": _rows(rows)})
+
+
+@router.get("/core-switch/configs")
+async def brain_core_switch_configs(request: Request, db: Session = Depends(get_db)):
+    if not _authorized(request):
+        return _unauthorized()
+    return _ok({"core_switch_configs": _rows(db.query(CoreSwitchConfig).order_by(CoreSwitchConfig.id.asc()).all())})
+
+
+@router.get("/core-switch/days")
+async def brain_core_switch_days(request: Request, since: Optional[str] = None, account_id: Optional[int] = None,
+                                 limit: Optional[int] = None, db: Session = Depends(get_db)):
+    """since = YYYY-MM-DD (day_key >= since). The Brain compares these with forward_track.py."""
+    if not _authorized(request):
+        return _unauthorized()
+    q = db.query(CoreSwitchDay)
+    if since:
+        q = q.filter(CoreSwitchDay.day_key >= since)
+    if account_id is not None:
+        q = q.filter(CoreSwitchDay.account_id == account_id)
+    rows = q.order_by(CoreSwitchDay.day_key.desc(), CoreSwitchDay.id.desc()).limit(_limit(limit)).all()
+    return _ok({"core_switch_days": _rows(rows)})
 
 
 @router.get("/audit")

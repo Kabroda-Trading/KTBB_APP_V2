@@ -74,6 +74,11 @@ async def _process_traveler_account(
     # they never even reach build_hypothetical_traveler_order().
     if (account.exchange or "").strip().lower() == "tradovate" or (account.market_type or "") == "CME_FUTURES":
         return
+    # 2026-12-05 (Core Switch, Brain ANDY/BTC_CORE_SWITCH_GO_LIVE_SPEC.md): an
+    # account dedicated to Core Switch holds its own 1x BTCUSDT long; a
+    # Traveler order on the same account would fight over that one position.
+    if (account.market_type or "") == "CORE_SWITCH":
+        return
     if executor_accounts.gate_profile_of(account) != "GATE_TRAVELER":
         return
     risk_state = executor_accounts.get_or_init_risk_state(db, account)

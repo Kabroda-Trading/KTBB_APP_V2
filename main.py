@@ -42,6 +42,7 @@ import traveler_plan_engine
 import executor_live_e1_engine
 import alt_matrix_engine
 import alt_matrix_radar
+import core_switch_engine
 import cme_engine
 import cme_radar
 import metasignals_triage
@@ -736,6 +737,11 @@ async def lifespan(app: FastAPI):
     # loop can place a real order regardless.
     app.state.alt_matrix_signal_task = asyncio.create_task(alt_matrix_engine.run_alt_matrix_signal_loop())
     app.state.alt_matrix_watch_task  = asyncio.create_task(alt_matrix_engine.run_alt_matrix_watch_loop())
+    # Core Switch (2026-12-05, the long-term BTC track; Brain repo
+    # ANDY/BTC_CORE_SWITCH_GO_LIVE_SPEC.md) -- one daily loop, fully isolated.
+    # Acts only on accounts with an enabled CoreSwitchConfig row AND
+    # market_type == "CORE_SWITCH"; with none configured it does nothing.
+    app.state.core_switch_task = asyncio.create_task(core_switch_engine.run_core_switch_loop())
     # MetaSignals Realistic Paper Trading Desk (2026-10-13) -- a THIRD,
     # fully isolated subsystem (BTC Iron Wall / Alt Matrix Iron Wall both
     # apply, see metasignals_triage.py's own header). Only one loop: new
@@ -791,6 +797,7 @@ async def lifespan(app: FastAPI):
     app.state.session_lock_task.cancel()
     app.state.alt_matrix_signal_task.cancel()
     app.state.alt_matrix_watch_task.cancel()
+    app.state.core_switch_task.cancel()
     app.state.metasignals_watch_task.cancel()
     app.state.cme_session_task.cancel()
     app.state.cme_watch_task.cancel()
@@ -1757,7 +1764,7 @@ from database import (
     ExecutorAccount as _ExecutorAccount, ExecutorOrder as _ExecutorOrder,
     ExecutorAuditLog as _ExecutorAuditLog, ExecutorGlobalConfig as _ExecutorGlobalConfig,
     ExecutorSizingPolicy as _ExecutorSizingPolicy, AltMatrixConfig as _AltMatrixConfig,
-    CMEConfig as _CMEConfig,
+    CMEConfig as _CMEConfig, CoreSwitchConfig as _CoreSwitchConfig, CoreSwitchDay as _CoreSwitchDay,
 )
 
 
@@ -1868,6 +1875,20 @@ class AltMatrixConfigRequest(BaseModel):
     is applied."""
     sol_enabled: Optional[bool] = None
     eth_enabled: Optional[bool] = None
+
+
+class CoreSwitchConfigRequest(BaseModel):
+    """Omitted fields stay unchanged. enabled=True on an account not yet
+    dedicated to Core Switch needs confirm="DEDICATE": it sets the account's
+    market_type to CORE_SWITCH, which takes it out of the Traveler
+    (executor_engine._process_traveler_account). allocation_usd can only
+    change while the system is flat (it resets the book and its high-water
+    mark). resume=True clears a drawdown pause."""
+    enabled: Optional[bool] = None
+    allocation_usd: Optional[float] = None
+    drawdown_pause_pct: Optional[float] = None
+    resume: Optional[bool] = None
+    confirm: Optional[str] = None
 
 
 class CMEConfigRequest(BaseModel):
@@ -2433,6 +2454,91 @@ async def api_executor_set_alt_matrix_config(account_id: int, request: Request, 
     return JSONResponse({"ok": True, "config": {
         "account_id": cfg.account_id, "sol_enabled": cfg.sol_enabled, "eth_enabled": cfg.eth_enabled,
     }})
+
+
+def _core_switch_config_dict(cfg: Optional["_CoreSwitchConfig"], account: "_ExecutorAccount") -> Dict[str, Any]:
+    keys = ["enabled", "allocation_usd", "drawdown_pause_pct", "paused", "paused_reason", "book_equity_usd",
+            "high_water_usd", "position_qty", "position_entry_price", "position_id"]
+    d = {k: (getattr(cfg, k) if cfg is not None else None) for k in keys}
+    if cfg is None:
+        d.update(enabled=False, drawdown_pause_pct=0.40, paused=False)
+    d.update(account_id=account.id, account_mode=account.mode, market_type=account.market_type,
+             dedicated=(account.market_type or "") == core_switch_engine.MARKET_TYPE)
+    return d
+
+
+def _core_switch_day_dict(r: "_CoreSwitchDay") -> Dict[str, Any]:
+    return {k: getattr(r, k) for k in ("day_key", "mode", "close_prev", "sma50_prev", "prev_mode", "action", "status",
+                                       "account_mode", "qty", "fill_price", "exchange_order_id", "fee_usd",
+                                       "mark_equity_usd", "attempts", "note")}
+
+
+@app.get("/api/executor/accounts/{account_id}/core-switch-config")
+async def api_executor_get_core_switch_config(account_id: int, request: Request, db: Session = Depends(get_db)):
+    """Core Switch config plus the last 30 daily rows. Read-only: never creates a row."""
+    ctx = get_user_context(request, db)
+    account = db.query(_ExecutorAccount).filter_by(id=account_id).first()
+    if account is None:
+        return JSONResponse({"ok": False, "error": "No such account."}, status_code=404)
+    if not _executor_owner_or_admin(ctx, account):
+        return JSONResponse({"ok": False, "error": "Not authorized."}, status_code=403)
+    cfg = db.query(_CoreSwitchConfig).filter_by(account_id=account_id).first()
+    days = db.query(_CoreSwitchDay).filter_by(account_id=account_id).order_by(_CoreSwitchDay.day_key.desc()).limit(30).all()
+    return JSONResponse({"ok": True, "config": _core_switch_config_dict(cfg, account),
+                         "days": [_core_switch_day_dict(r) for r in days]})
+
+
+@app.post("/api/executor/accounts/{account_id}/core-switch-config")
+async def api_executor_set_core_switch_config(account_id: int, request: Request, body: CoreSwitchConfigRequest, db: Session = Depends(get_db)):
+    ctx = get_user_context(request, db)
+    account = db.query(_ExecutorAccount).filter_by(id=account_id).first()
+    if account is None:
+        return JSONResponse({"ok": False, "error": "No such account."}, status_code=404)
+    if not _executor_owner_or_admin(ctx, account):
+        return JSONResponse({"ok": False, "error": "Not authorized."}, status_code=403)
+    by = ctx.get("email") or "unknown"
+    cfg = db.query(_CoreSwitchConfig).filter_by(account_id=account_id).first()
+    if cfg is None:
+        cfg = _CoreSwitchConfig(account_id=account_id, enabled=False, drawdown_pause_pct=0.40, paused=False)
+        db.add(cfg)
+        db.flush()
+    flat = not (cfg.position_qty or 0) > 0
+
+    def _err(msg: str):
+        db.rollback()
+        return JSONResponse({"ok": False, "error": msg}, status_code=400)
+
+    if body.allocation_usd is not None:
+        if body.allocation_usd <= 0:
+            return _err("allocation_usd must be above 0.")
+        if not flat:
+            return _err("Core Switch holds a position; the allocation can only change while it is flat.")
+        cfg.allocation_usd = float(body.allocation_usd)
+        cfg.book_equity_usd = cfg.allocation_usd
+        cfg.high_water_usd = cfg.allocation_usd
+    if body.drawdown_pause_pct is not None:
+        if not (0.05 <= body.drawdown_pause_pct <= 0.90):
+            return _err("drawdown_pause_pct must be between 0.05 and 0.90.")
+        cfg.drawdown_pause_pct = float(body.drawdown_pause_pct)
+    if body.resume:
+        cfg.paused, cfg.paused_reason, cfg.paused_at = False, None, None
+        cfg.high_water_usd = None   # re-measured from the next mark, so a resume does not re-pause at once
+    if body.enabled is not None:
+        if body.enabled:
+            if (account.exchange or "").strip().lower() != "bitunix" or (account.market_type or "") == "CME_FUTURES":
+                return _err("Core Switch runs only on a Bitunix crypto account.")
+            if not cfg.allocation_usd:
+                return _err("Set allocation_usd before enabling Core Switch.")
+            if (account.market_type or "") != core_switch_engine.MARKET_TYPE:
+                if (body.confirm or "") != "DEDICATE":
+                    return _err('Enabling dedicates this account to Core Switch and takes it out of the Traveler. '
+                                'Send confirm="DEDICATE" to proceed.')
+                account.market_type = core_switch_engine.MARKET_TYPE
+        cfg.enabled = bool(body.enabled)
+    _executor_accounts.write_audit(db, "CORE_SWITCH_CONFIG", f"Core Switch config changed by {by}", account_id=account.id,
+                                   actor=by, detail=body.model_dump(exclude_none=True))
+    db.commit()
+    return JSONResponse({"ok": True, "config": _core_switch_config_dict(cfg, account)})
 
 
 def _cme_config_dict(cfg: Optional["_CMEConfig"], account_id: int) -> Dict[str, Any]:
