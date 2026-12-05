@@ -13,10 +13,7 @@ os.environ.setdefault("SESSION_SECRET", "test-secret")
 os.environ.setdefault("ADMIN_EMAIL", "a@b.com")
 os.environ.setdefault("ADMIN_PASSWORD", "test-admin-pass")
 
-from unittest.mock import MagicMock
 
-sys.modules.setdefault("anthropic", MagicMock())
-sys.modules.setdefault("yfinance", MagicMock())
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import pytest

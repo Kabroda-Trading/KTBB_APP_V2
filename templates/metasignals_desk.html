@@ -83,7 +83,7 @@
             </div>
             <div class="ms-exec-controls" style="display:flex; align-items:center; gap:10px;">
                 <select id="ms-exec-mode" class="ms-select">
-                    <option value="PAPER">Standalone Paper Trading Desk ($500 Virtual Balance)</option>
+                    <option value="PAPER">Standalone Paper Trading Desk (virtual balance)</option>
                     {% for acc in executor_accounts %}
                     <option value="SUBACCOUNT_DRY_RUN:{{ acc.id }}">Account #{{ acc.id }}: {{ acc.label }} (DRY_RUN Sim)</option>
                     <option value="SUBACCOUNT_LIVE:{{ acc.id }}">Account #{{ acc.id }}: {{ acc.label }} (LIVE Trading)</option>

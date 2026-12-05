@@ -1,8 +1,8 @@
 {
     "name": "Kabroda Trading Desk",
     "short_name": "Kabroda",
-    "description": "Live trading desks, balances, and alerts for Kabroda.",
-    "start_url": "/suite/dashboard",
+    "description": "Kabroda: MetaSignals alerts and the Core Switch account page.",
+    "start_url": "/",
     "scope": "/",
     "display": "standalone",
     "background_color": "#1a120d",

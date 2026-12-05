@@ -26,9 +26,6 @@ os.environ.setdefault("SESSION_SECRET", "test-secret")
 os.environ.setdefault("ADMIN_EMAIL", "a@b.com")
 os.environ.setdefault("ADMIN_PASSWORD", "test-admin-pass")
 
-from unittest.mock import MagicMock
-sys.modules.setdefault("anthropic", MagicMock())
-sys.modules.setdefault("yfinance", MagicMock())
 
 import glob as _glob
 import pytest
@@ -1477,7 +1474,6 @@ def test_admin_status_last_raw_alert_at_reflects_the_most_recent_row(db):
 
 # ============================================================== HTTP routes
 
-sys.modules.setdefault("yfinance", MagicMock())
 
 from main import app
 import auth

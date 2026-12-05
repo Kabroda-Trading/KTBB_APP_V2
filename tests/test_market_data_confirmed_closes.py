@@ -1,5 +1,5 @@
 """
-Unit coverage for market_data.confirmed_5m_closes() -- the 2026-09-04 P0
+Unit coverage for market_data.confirmed_closes() at 5m (300 s) -- formerly confirmed_5m_closes() -- the 2026-09-04 P0
 fix (Kabroda AI Brain repo AGENT_LOG.md, DeepSeek + Andy). Pure function,
 no DB/network -- straightforward to test with hand-constructed candle
 lists and a fixed now_ts.
@@ -26,14 +26,14 @@ def _candle(open_ts, close):
 def test_confirmed_5m_closes_drops_still_forming_last_candle():
     # A 5m candle opened at t=1000 is only confirmed once now >= 1000+300.
     candles = [_candle(700, 100.0), _candle(1000, 78973.0)]  # the wick low, still forming
-    result = md.confirmed_5m_closes(candles, now_ts=1200.0)  # only 200s elapsed, not yet 300
+    result = md.confirmed_closes(candles, 300, now_ts=1200.0)  # only 200s elapsed, not yet 300
     assert len(result) == 1
     assert result[-1]["time"] == 700
 
 
 def test_confirmed_5m_closes_keeps_last_candle_once_its_window_elapsed():
     candles = [_candle(700, 100.0), _candle(1000, 79349.0)]  # the real, confirmed close
-    result = md.confirmed_5m_closes(candles, now_ts=1300.0)  # exactly 300s elapsed -- confirmed
+    result = md.confirmed_closes(candles, 300, now_ts=1300.0)  # exactly 300s elapsed -- confirmed
     assert len(result) == 2
     assert result[-1]["close"] == 79349.0
 
@@ -46,7 +46,7 @@ def test_confirmed_5m_closes_wick_through_close_back_inside_does_not_trigger():
     # BD) as the real "last close" a cross-detector would see.
     bd = 79200.0
     candles = [_candle(700, 79241.0), _candle(1000, 78973.0)]  # forming candle's CURRENT price is mid-wick
-    result = md.confirmed_5m_closes(candles, now_ts=1150.0)  # bar still forming
+    result = md.confirmed_closes(candles, 300, now_ts=1150.0)  # bar still forming
     assert result[-1]["close"] == 79241.0
     assert result[-1]["close"] > bd  # no cross by the confirmed-close rule
 
@@ -56,13 +56,13 @@ def test_confirmed_5m_closes_real_close_through_trigger_does_trigger():
     # trigger must still be visible as the last candle.
     bd = 79200.0
     candles = [_candle(700, 79241.0), _candle(1000, 79150.0)]  # confirmed close BELOW BD
-    result = md.confirmed_5m_closes(candles, now_ts=1301.0)  # bar's window has elapsed
+    result = md.confirmed_closes(candles, 300, now_ts=1301.0)  # bar's window has elapsed
     assert result[-1]["close"] == 79150.0
     assert result[-1]["close"] < bd  # a real cross by the confirmed-close rule
 
 
 def test_confirmed_5m_closes_empty_list_is_safe():
-    assert md.confirmed_5m_closes([], now_ts=1000.0) == []
+    assert md.confirmed_closes([], 300, now_ts=1000.0) == []
 
 
 def test_confirmed_5m_closes_defaults_to_wallclock_when_now_ts_omitted():
@@ -70,7 +70,7 @@ def test_confirmed_5m_closes_defaults_to_wallclock_when_now_ts_omitted():
     # confirms the default path (no now_ts arg) doesn't crash/misbehave.
     import time
     candles = [_candle(700, 100.0), _candle(int(time.time()), 200.0)]
-    result = md.confirmed_5m_closes(candles)
+    result = md.confirmed_closes(candles, 300)
     assert len(result) == 1
 
 
@@ -78,7 +78,7 @@ def test_confirmed_5m_closes_only_ever_drops_the_trailing_candle():
     # A mid-list "unconfirmed-looking" candle (shouldn't happen in real
     # data, but the function must never scan/drop more than the last one).
     candles = [_candle(700, 100.0), _candle(1000, 200.0), _candle(1300, 300.0)]
-    result = md.confirmed_5m_closes(candles, now_ts=1601.0)  # the LAST candle's window (1300+300) has now elapsed
+    result = md.confirmed_closes(candles, 300, now_ts=1601.0)  # the LAST candle's window (1300+300) has now elapsed
     assert len(result) == 3
 
 

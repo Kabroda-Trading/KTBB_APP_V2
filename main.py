@@ -1294,29 +1294,14 @@ async def admin_reset_password(request: Request, db: Session = Depends(get_db)):
         return JSONResponse({"ok": True})
     return JSONResponse({"ok": False, "error": "User not found"})
 
-# ==============================================================================
-# ARCHIVED 2026-08-17 -- Kabroda Audit REBUILD_PLAN.md
-# Removed: /api/v1/system/signal-accuracy(/trigger), /api/v1/system/alerts
-# (+/{id}/resolve), /api/v1/system/flagging/trigger, /api/v1/system/signal-
-# weights, /api/v1/system/accuracy-report(/trigger). All eight routes
-# fronted signal_accuracy_tracker.py / signal_flagging_engine.py /
-# signal_weight_manager.py / accuracy_report_generator.py -- confirmed
-# record-only, never read by any live decision path (AUDIT_FINDINGS.md
-# #43-48, #21-22). Modules moved to _archive/. Any admin-dashboard UI
-# element that called these will fail client-side (404), not server-side.
-# ==============================================================================
-
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    error_trace = traceback.format_exc()
-    print(f"CRITICAL CRASH:\n{error_trace}") 
+    # 2026-12-05 audit: the full traceback used to be sent to the visitor's
+    # browser (code paths, file names, sometimes values). It is now logged
+    # server-side only; the visitor sees a plain error page.
+    print(f"CRITICAL CRASH on {request.method} {request.url.path}:\n{traceback.format_exc()}")
     return HTMLResponse(
-        content=f"""
-        <div style="background-color: #0f172a; color: #ef4444; padding: 40px; font-family: 'JetBrains Mono', monospace; min-height: 100vh; box-sizing: border-box;">
-            <h1 style="border-bottom: 2px solid #ef4444; padding-bottom: 10px; margin-top:0;">🚨 FATAL SYSTEM CRASH 🚨</h1>
-            <p style="color: #cbd5e1; font-size: 14px;">The execution sequence failed. Here is the exact internal autopsy of the code:</p>
-            <pre style="background: #020617; padding: 20px; border: 1px solid #334155; border-radius: 8px; overflow-x: auto; font-size: 12px; line-height: 1.5;">{error_trace}</pre>
-        </div>
-        """,
-        status_code=500
+        content="<div style=\"background:#0f172a;color:#ef4444;padding:40px;font-family:monospace;min-height:100vh\">"
+                "<h1>Something went wrong</h1><p style=\"color:#cbd5e1\">The error was logged. Please try again.</p></div>",
+        status_code=500,
     )

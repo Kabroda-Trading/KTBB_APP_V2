@@ -15,10 +15,7 @@ import sys
 import csv
 import io
 import datetime
-from unittest.mock import MagicMock
 
-sys.modules.setdefault("anthropic", MagicMock())
-sys.modules.setdefault("yfinance", MagicMock())
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -28,8 +25,7 @@ from fastapi.testclient import TestClient
 
 import database
 from database import (
-    SessionLocal, UserModel, ExecutorAccount, CMEPlan, CMEOrder, AltMatrixOrder,
-    ExecutorOrder, TravelerPlan, MetaSignalsPaperOrder,
+    SessionLocal, UserModel, ExecutorAccount, MetaSignalsPaperOrder,
 )
 import auth
 import executor_accounts as ea
@@ -52,7 +48,7 @@ def env(monkeypatch):
     _clean_db_files()
     database.init_db()
     db = SessionLocal()
-    for model in (CMEOrder, CMEPlan, AltMatrixOrder, ExecutorOrder, TravelerPlan, MetaSignalsPaperOrder, ExecutorAccount):
+    for model in (MetaSignalsPaperOrder, ExecutorAccount):
         db.query(model).delete()
     db.query(UserModel).filter(UserModel.email.in_([
         "csv_admin@kabroda.com", "csv_owner@kabroda.com", "csv_other@kabroda.com",

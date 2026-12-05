@@ -14,8 +14,6 @@ os.environ.setdefault("ADMIN_PASSWORD", "test-admin-pass")
 import sys
 from unittest.mock import MagicMock, patch
 
-sys.modules.setdefault("anthropic", MagicMock())
-sys.modules.setdefault("yfinance", MagicMock())
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 

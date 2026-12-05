@@ -1,20 +1,14 @@
--e ./bold-hubble
+# kabroda.com (2026-12-05 strip): only what the kept site imports.
+# Removed with the old systems: bold-hubble, ccxt, pandas, anthropic, asyncpg,
+# python-dotenv, pytz, argon2-cffi (passwords are pbkdf2), tzdata (no zoneinfo use).
 fastapi==0.115.0
+starlette==0.38.6
 uvicorn[standard]==0.30.0
 python-multipart==0.0.9
-sqlalchemy==2.0.32
-jinja2==3.1.4
-argon2-cffi==23.1.0
-tzdata==2025.1
-ccxt==4.2.20
 itsdangerous==2.2.0
-starlette==0.38.6
+jinja2==3.1.4
+sqlalchemy==2.0.32
 psycopg==3.3.2
 psycopg-binary==3.3.2
-pandas==2.2.0
-python-dotenv==1.0.0
 aiohttp
-pytz
-asyncpg==0.29.0
-anthropic>=0.40.0
 cryptography==46.0.3

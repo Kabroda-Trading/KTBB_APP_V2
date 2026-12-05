@@ -9,10 +9,7 @@ os.environ.setdefault("ADMIN_EMAIL", "a@b.com")
 os.environ.setdefault("ADMIN_PASSWORD", "test-admin-pass")
 
 import sys
-from unittest.mock import MagicMock
 
-sys.modules.setdefault("anthropic", MagicMock())
-sys.modules.setdefault("yfinance", MagicMock())
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -35,6 +32,7 @@ def test_manifest_served_with_the_real_icons_and_name():
     body = resp.json()
     assert body["short_name"] == "Kabroda"
     assert body["display"] == "standalone"
+    assert body["start_url"] == "/"   # 2026-12-05: was /suite/dashboard, removed in the strip
     sizes = {icon["sizes"] for icon in body["icons"]}
     assert sizes == {"192x192", "512x512"}
 

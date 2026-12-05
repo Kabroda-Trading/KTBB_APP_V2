@@ -10,10 +10,7 @@ os.environ.setdefault("ADMIN_EMAIL", "a@b.com")
 os.environ.setdefault("ADMIN_PASSWORD", "test-admin-pass")
 
 import sys
-from unittest.mock import MagicMock
 
-sys.modules.setdefault("anthropic", MagicMock())
-sys.modules.setdefault("yfinance", MagicMock())
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -23,9 +20,7 @@ from fastapi.testclient import TestClient
 
 import database
 from database import (
-    SessionLocal, UserModel, ExecutorAccount, ExecutorRiskState, ExecutorOrder,
-    ExecutorAuditLog, ExecutorGlobalConfig, ExecutorMechanismTest, ExecutorSizingPolicy,
-    CMEConfig,
+    SessionLocal, UserModel, ExecutorAccount, ExecutorAuditLog, ExecutorGlobalConfig,
 )
 import auth
 import executor_accounts as ea
@@ -50,7 +45,7 @@ def env(monkeypatch):
     _clean_db_files()
     database.init_db()
     db = SessionLocal()
-    for model in (ExecutorOrder, ExecutorAuditLog, ExecutorRiskState, ExecutorSizingPolicy, CMEConfig, ExecutorAccount, ExecutorGlobalConfig, ExecutorMechanismTest):
+    for model in (ExecutorAuditLog, ExecutorAccount, ExecutorGlobalConfig):
         db.query(model).delete()
     db.query(UserModel).filter(UserModel.email.in_([
         "exec_admin@kabroda.com", "exec_owner@kabroda.com", "exec_other@kabroda.com",

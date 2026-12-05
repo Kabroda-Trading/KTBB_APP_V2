@@ -18,7 +18,7 @@ import asyncio
 import pytest
 
 import database
-from database import SessionLocal, CandleHistory
+from database import SessionLocal
 import market_data as md
 
 
@@ -37,11 +37,7 @@ def db():
     _clean_db_files()
     database.init_db()
     session = SessionLocal()
-    session.query(CandleHistory).delete()
-    session.commit()
     yield session
-    session.query(CandleHistory).delete()
-    session.commit()
     session.close()
     database.engine.dispose()
     _clean_db_files()
@@ -169,31 +165,12 @@ def test_pagination_safety_guard_even_with_a_full_page_stuck_at_the_same_endtime
     assert len(result) == 1  # all 200 rows share the same time (5000) -> deduped to one candle
 
 
-# ------------------------------------------------------------------ symbol normalization + persistence
+# ------------------------------------------------------------------ symbol normalization
 
 def test_symbol_normalized_for_the_outbound_request(db, monkeypatch):
     calls = _page(monkeypatch, [[_row(1000, 100.0)]])
     _run(md.fetch_bitunix_4h("BTC/USDT", target_bars=900))
     assert calls[0]["symbol"] == "BTCUSDT"
-
-
-def test_persists_under_a_distinct_bitunix_timeframe_label_with_the_slash_symbol(db):
-    async def fake(session, symbol, interval, limit, end_time_ms=None):
-        return [_row(1000, 100.0)] if end_time_ms is None else []
-    import market_data as md2
-
-    async def run():
-        orig = md2._bitunix_kline_page
-        md2._bitunix_kline_page = fake
-        try:
-            return await md2.fetch_bitunix_4h("BTC/USDT", target_bars=900)
-        finally:
-            md2._bitunix_kline_page = orig
-
-    _run(run())
-    row = db.query(CandleHistory).filter_by(timeframe="4H_BITUNIX").one()
-    assert row.symbol == "BTC/USDT"   # slash form, matching every other persisted row for this symbol
-    assert row.close == 100.0
 
 
 def test_below_minimum_bars_still_returns_what_was_fetched(db, monkeypatch, capsys):

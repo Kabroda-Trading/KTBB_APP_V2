@@ -4,14 +4,11 @@ Core Switch, login/users/admin, executor accounts, the Brain read-only API.
 Everything else must be gone (404), and the kept pages must render."""
 import os
 import sys
-from unittest.mock import MagicMock
 
 os.environ["DATABASE_URL"] = "sqlite:///./kabroda_test_site_strip.db"
 os.environ.setdefault("SESSION_SECRET", "test-secret")
 os.environ.setdefault("ADMIN_EMAIL", "a@b.com")
 os.environ.setdefault("ADMIN_PASSWORD", "test-admin-pass")
-sys.modules.setdefault("anthropic", MagicMock())
-sys.modules.setdefault("yfinance", MagicMock())
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import glob
@@ -131,3 +128,42 @@ def test_login_lands_on_home_not_a_removed_page(client):
 
 def test_login_page_renders(client):
     assert client.get("/login").status_code == 200
+
+
+# ---------------------------------------------------------------- second pass (2026-12-05: "audit the whole site")
+
+KEPT_TABLES = {
+    "users", "notification_preferences", "executor_accounts", "executor_audit_log", "executor_global_config",
+    "email_subscribers", "email_send_log", "core_switch_configs", "core_switch_days", "metasignals_raw_alerts",
+    "metasignals_paper_accounts", "metasignals_plans", "metasignals_paper_orders", "metasignals_paper_ledger",
+}
+
+
+def test_database_defines_only_the_kept_tables():
+    assert set(database.Base.metadata.tables) == KEPT_TABLES
+
+
+def test_leftover_folders_scripts_and_docs_are_gone():
+    for name in ("_archive", "agents", "harness", "docs", "bold-hubble", "session_manager.py", "reset_db_safe.py",
+                 "WORK_LOG.md", "GRAVITY_MAP.md", "V2_RETIREMENT_MAP.md", "PROJECT.md", "static/Kabroda_SOP.pdf"):
+        assert not os.path.exists(os.path.join(ROOT, name)), name
+
+
+def test_requirements_drop_the_removed_systems_packages():
+    reqs = open(os.path.join(ROOT, "requirements.txt"), encoding="utf-8").read().lower()
+    lines = [l.split("=")[0].split(">")[0].strip() for l in reqs.splitlines() if l.strip() and not l.startswith("#")]
+    for pkg in ("ccxt", "pandas", "anthropic", "asyncpg", "pytz", "-e ./bold-hubble"):
+        assert pkg not in lines, pkg
+
+
+def test_crash_page_does_not_show_the_traceback_to_the_visitor():
+    import asyncio
+    from starlette.requests import Request
+    from main import global_exception_handler
+    req = Request({"type": "http", "method": "GET", "path": "/x", "headers": [], "query_string": b""})
+    try:
+        raise RuntimeError("secret internal detail")
+    except RuntimeError as e:
+        resp = asyncio.run(global_exception_handler(req, e))
+    assert resp.status_code == 500
+    assert b"secret internal detail" not in resp.body and b"Traceback" not in resp.body

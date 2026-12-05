@@ -11582,3 +11582,35 @@ in there." NOT pushed, NOT deployed.
 - BEFORE DEPLOY: the live site has 3 LIVE Bitunix accounts (Andy_Bitunix,
   dawson_bitu, Terry_Bitunix). After this deploy nothing manages any open
   Traveler position on them -- Andy must confirm they are flat first.
+
+## 2026-12-05 — FROM: Claude Code — FOR: both
+STATUS: open
+Site strip, second pass: whole-repo audit (branch `feature/site-strip`), at Andy's
+instruction: "everything just stripped out... the whole code site needs to be
+audited... everything it needs to make the site run, but all the actual trading
+stuff could just be removed... clean up the execution side later." NOT pushed,
+NOT deployed. Everything removed is at git tag `archive/pre-strip-2026-12-05`.
+- Removed: `_archive/` (245 files), `agents/`, `harness/`, `docs/`, `bold-hubble/`,
+  `session_manager.py`, `reset_db_safe.py` (wiped non-admin users; had personal
+  emails in it), 24 root docs of removed systems, `PROJECT.md`, the unlinked
+  BattleBox SOP PDF.
+- database.py 3,978 -> ~900 lines: only the 14 tables the site uses are defined;
+  init_db keeps only their migrations. Old tables are NOT dropped (rows stay).
+  No column removed from any kept model (NOT NULL lesson of 2026-09-07).
+- market_data.py 675 -> ~170 lines: Bitunix public candles only. Removed the
+  Kraken/ccxt feed, the candle_history cache (written, never read) and the
+  indicator helpers.
+- requirements: dropped bold-hubble, ccxt, pandas, anthropic, asyncpg,
+  python-dotenv, pytz, argon2-cffi, tzdata (none imported).
+- Fixes found by the audit: the crash page showed the full traceback to any
+  visitor (now logged server-side only); the phone-app manifest opened the
+  removed /suite/dashboard (now /); the MetaSignals desk label said $500 while
+  the bankroll is $1,000.
+- CLAUDE.md / AGENTS.md rewritten for the three-part site (Core Switch,
+  MetaSignals, future TradingView receiver at Brain blueprint S7).
+- Left for the execution-side pass: old-system code inside executor_*.py
+  (sizing, CME columns on ExecutorAccount, Traveler comments), admin-page copy
+  that still mentions radar-class emails.
+- Tests: 489 pass (12 tests of removed code went with it; 4 new strip checks).
+  Local browser check on a database that still holds the old tables: boots
+  clean, all kept pages render, removed pages 404, no errors in the log.

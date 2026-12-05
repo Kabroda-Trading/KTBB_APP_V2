@@ -6,10 +6,7 @@ secrets or people's emails in any response.
 """
 import os
 import sys
-from unittest.mock import MagicMock
 
-sys.modules.setdefault("anthropic", MagicMock())
-sys.modules.setdefault("yfinance", MagicMock())
 
 os.environ["DATABASE_URL"] = "sqlite:///./kabroda_test_brain_readonly_api.db"
 os.environ.setdefault("SESSION_SECRET", "test-secret")
