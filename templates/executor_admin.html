@@ -78,7 +78,7 @@
                 <div>
                     <strong style="font-family:'JetBrains Mono'; font-size:12px;">Global Kill Switch</strong>
                     <span id="killSwitchStatusBadge" style="margin-left:8px;"></span>
-                    <p class="empty" style="padding:4px 0 0;">Blocks EVERY account regardless of its own mode or kill switch. Stops Core Switch's real orders and its dry-run simulation alike.</p>
+                    <p class="empty" style="padding:4px 0 0;">Blocks every real order on every account, whatever its own mode or kill switch. Core Switch accounts in DRY_RUN (practice mode) keep simulating; use the account's own kill switch to stop one.</p>
                 </div>
                 {% if is_admin %}
                 <div>
@@ -304,6 +304,11 @@ async function loadAccounts() {
                     <button class="btn btn-ok" onclick="saveCoreSwitchConfig(${a.id})" style="align-self:flex-end;">SAVE CORE SWITCH</button>
                     <button class="btn" id="csResume-${a.id}" onclick="resumeCoreSwitch(${a.id})" style="align-self:flex-end; display:none;">RESUME AFTER PAUSE</button>
                 </div>
+                <div class="risk-form" style="margin-top:8px;">
+                    <label>Add funds (USDT)<input type="number" step="1" min="1" id="csAddFunds-${a.id}" placeholder="e.g. 100"></label>
+                    <button class="btn" onclick="addCoreSwitchFunds(${a.id})" style="align-self:flex-end;">ADD FUNDS</button>
+                </div>
+                <p class="empty" style="padding:4px 0 0;">After you move new USDT into this account's Bitunix futures wallet, record it here. Core Switch uses it at its next entry (while it holds a long, the new money waits until the next switch to long). It counts as money put in, not profit.</p>
                 <p class="empty" id="csStatus-${a.id}" style="margin-top:6px;"></p>
                 <p class="empty" id="csSaveResult-${a.id}" style="margin-top:6px; display:none;"></p>
                 <div id="csDays-${a.id}"></div>
@@ -338,7 +343,7 @@ async function loadCoreSwitchConfig(accountId) {
     document.getElementById(`csResume-${accountId}`).style.display = c.paused ? "inline-block" : "none";
     const pos = c.position_qty ? `LONG ${_csFmt(c.position_qty, 4)} BTC from ${_csFmt(c.position_entry_price, 1)}` : "FLAT";
     document.getElementById(`csStatus-${accountId}`).innerHTML =
-        `${c.enabled ? "ON" : "OFF"} (${escapeHtml(c.account_mode)}) &middot; ${pos} &middot; book ${_csFmt(c.book_equity_usd, 2)} USDT` +
+        `${c.enabled ? "ON" : "OFF"} (${escapeHtml(c.account_mode)}) &middot; ${pos} &middot; book ${_csFmt(c.book_equity_usd, 2)} USDT &middot; put in ${_csFmt(c.allocation_usd, 2)} USDT` +
         (c.paused ? ` &middot; <span style="color:#fca5a5;">PAUSED: ${escapeHtml(c.paused_reason)}</span>` : "");
     const rows = (resp.days || []).slice(0, 10).map(d =>
         `<tr><td>${escapeHtml(d.day_key)}</td><td>${escapeHtml(d.mode)}</td><td>${_csFmt(d.close_prev, 1)}</td><td>${_csFmt(d.sma50_prev, 1)}</td>` +
@@ -366,6 +371,15 @@ async function saveCoreSwitchConfig(accountId) {
 
 async function resumeCoreSwitch(accountId) {
     await _postCoreSwitch(accountId, { resume: true });
+}
+
+async function addCoreSwitchFunds(accountId) {
+    const el = document.getElementById(`csAddFunds-${accountId}`);
+    const amt = Number(el.value);
+    if (!(amt > 0)) return;
+    if (!confirm(`Record ${amt} USDT of new money moved into this account's Bitunix futures wallet?`)) return;
+    el.value = "";
+    await _postCoreSwitch(accountId, { add_funds_usd: amt });
 }
 
 function renderGoLiveSection(accountId, account) {

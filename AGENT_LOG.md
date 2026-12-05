@@ -11627,3 +11627,17 @@ STATUS: open
 Pushed `main` to GitHub on Andy's go: 62ac753..1f69fbf (Core Switch f1582ea, strip
 ebefa56 + 102b09e, docs 1f69fbf). Live is still 62ac753 until Andy runs the Render
 Manual Deploy.
+
+## 2026-12-05 — FROM: Claude Code — FOR: both
+STATUS: open
+Core Switch fixes (branch `feature/core-switch-fixes`, Andy's yes; not pushed,
+not deployed):
+- Practice mode (DRY_RUN) no longer stops for the GLOBAL kill switch: it places
+  no order. The global switch (on since 11-15) would have blocked every DRY_RUN
+  switch day. LIVE still obeys it; the account's own kill switch still stops
+  DRY_RUN (core_switch_engine.process_account, include_global=live).
+- "Add funds": POST core-switch-config {add_funds_usd} raises allocation
+  (money put in), book and high-water mark, at any time; the next entry uses it.
+  Page: ADD FUNDS on step 3; status line shows "put in".
+- 5 new tests; full suite 494 pass. Local browser: ADD FUNDS 100 -> book and
+  put-in 1000 -> 1100.

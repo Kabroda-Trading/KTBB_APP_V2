@@ -583,9 +583,13 @@ class CoreSwitchConfigRequest(BaseModel):
     market_type to CORE_SWITCH, which takes it out of the Traveler
     (executor_engine._process_traveler_account). allocation_usd can only
     change while the system is flat (it resets the book and its high-water
-    mark). resume=True clears a drawdown pause."""
+    mark). add_funds_usd records new money moved into this account at any
+    time: it raises the allocation (money put in), the book and the high-water
+    mark by that amount, so the next entry uses it and a deposit never counts
+    as profit or hides a drawdown. resume=True clears a drawdown pause."""
     enabled: Optional[bool] = None
     allocation_usd: Optional[float] = None
+    add_funds_usd: Optional[float] = None
     drawdown_pause_pct: Optional[float] = None
     resume: Optional[bool] = None
     confirm: Optional[str] = None
@@ -800,6 +804,19 @@ async def api_executor_set_core_switch_config(account_id: int, request: Request,
         cfg.allocation_usd = float(body.allocation_usd)
         cfg.book_equity_usd = cfg.allocation_usd
         cfg.high_water_usd = cfg.allocation_usd
+    if body.add_funds_usd is not None:
+        if body.allocation_usd is not None:
+            return _err("Set the allocation or add funds, not both at once.")
+        if body.add_funds_usd <= 0:
+            return _err("add_funds_usd must be above 0.")
+        if not cfg.allocation_usd:
+            return _err("Set allocation_usd before adding funds.")
+        amt = float(body.add_funds_usd)
+        cfg.allocation_usd = cfg.allocation_usd + amt
+        if cfg.book_equity_usd is not None:
+            cfg.book_equity_usd = cfg.book_equity_usd + amt
+        if cfg.high_water_usd is not None:
+            cfg.high_water_usd = cfg.high_water_usd + amt
     if body.drawdown_pause_pct is not None:
         if not (0.05 <= body.drawdown_pause_pct <= 0.90):
             return _err("drawdown_pause_pct must be between 0.05 and 0.90.")

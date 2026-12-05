@@ -17,7 +17,10 @@
 # account), so the two can never fight over one BTCUSDT position.
 #
 # DRY_RUN: no exchange call at all; the fill is simulated at yesterday's close
-# with the Bitunix taker fee, and the book moves exactly as LIVE's would.
+# with the Bitunix taker fee, and the book moves exactly as LIVE's would. The
+# GLOBAL kill switch does not stop DRY_RUN (it places no order); the account's
+# own kill switch does (2026-12-05: the global switch, on since 11-15 for the
+# removed Traveler, would otherwise block every practice switch day).
 # LIVE: global Live Orders switch ON, account tradeable (kill switches), the
 # real position matches the system's book (else MISMATCH: alert, no order),
 # 1x ISOLATION verified before any entry, at least MIN_FUNDS_RATIO of the book
@@ -174,7 +177,7 @@ async def process_account(db, account: ExecutorAccount, cfg: CoreSwitchConfig, d
         _alert(account, f"{row.day_key}: {row.note}")
         return row
 
-    tradeable, why = executor_accounts.is_account_tradeable(db, account)
+    tradeable, why = executor_accounts.is_account_tradeable(db, account, include_global=live)
     if not tradeable and row.action != "HOLD":
         row.status, row.note = "BLOCKED", why
         _audit(db, account, "SKIPPED", f"{row.action} blocked: {why}")

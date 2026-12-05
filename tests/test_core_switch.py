@@ -446,3 +446,84 @@ def test_config_route_requires_dedicate_confirm(db):
     assert r.status_code == 200 and r.json()["config"]["allocation_usd"] == 500
     db.query(UserModel).filter(UserModel.email == "cs_owner@kabroda.com").delete()
     db.commit()
+
+
+# ------------------------------------------------------------------ 2026-12-05 fixes: practice mode vs the global kill switch; add funds
+
+def test_global_kill_switch_does_not_stop_practice_mode(db):
+    acct, cfg = _setup(db)
+    ec.engage_global_kill_switch(db, reason="test", by="t")
+    db.commit()
+    row = _run(cse.process_account(db, acct, cfg, DAY, UP_CLOSES, _at(0)))
+    assert (row.status, row.action) == ("DONE", "ENTER_LONG")
+    assert cfg.position_qty == pytest.approx(1000.0 / 110.0)
+
+
+def test_global_kill_switch_still_blocks_live(db):
+    acct, cfg = _setup(db, mode="LIVE")
+    _live_on(db)
+    ec.engage_global_kill_switch(db, reason="test", by="t")
+    db.commit()
+    fx = FakeExec()
+    row = _run(cse.process_account(db, acct, cfg, DAY, UP_CLOSES, _at(0), executor=fx))
+    assert row.status == "BLOCKED" and "global" in row.note and fx.opened == []
+
+
+def test_account_kill_switch_still_stops_practice_mode(db):
+    acct, cfg = _setup(db)
+    acct.kill_switch_engaged = True
+    db.commit()
+    row = _run(cse.process_account(db, acct, cfg, DAY, UP_CLOSES, _at(0)))
+    assert row.status == "BLOCKED" and cfg.position_qty is None
+
+
+def _owner_client(db, email):
+    from fastapi.testclient import TestClient
+    import auth
+    from main import app
+    db.query(UserModel).filter(UserModel.email == email).delete()
+    owner = UserModel(email=email, password_hash=auth.hash_password("ownerpass123"), username=email.split("@")[0],
+                      tier="basic", is_admin=False, subscription_status="active")
+    db.add(owner)
+    db.commit()
+    client = TestClient(app)
+    client.post("/login", data={"email": email, "password": "ownerpass123"})
+    return client, owner
+
+
+def test_add_funds_raises_money_in_book_and_high_water(db):
+    client, owner = _owner_client(db, "cs_funds@kabroda.com")
+    acct = ea.create_account(db, user_id=owner.id, label="cs_funds")
+    db.commit()
+    url = f"/api/executor/accounts/{acct.id}/core-switch-config"
+    r = client.post(url, json={"add_funds_usd": 100})
+    assert r.status_code == 400 and "allocation" in r.json()["error"]
+    client.post(url, json={"allocation_usd": 500, "enabled": True, "confirm": "DEDICATE"})
+    for bad in ({"add_funds_usd": 0}, {"add_funds_usd": -5}, {"add_funds_usd": 100, "allocation_usd": 900}):
+        assert client.post(url, json=bad).status_code == 400, bad
+    r = client.post(url, json={"add_funds_usd": 100})
+    c = r.json()["config"]
+    assert r.status_code == 200 and (c["allocation_usd"], c["book_equity_usd"], c["high_water_usd"]) == (600, 600, 600)
+    db.query(UserModel).filter(UserModel.id == owner.id).delete()
+    db.commit()
+
+
+def test_add_funds_works_while_holding_a_long_and_is_used_at_the_next_entry(db):
+    client, owner = _owner_client(db, "cs_funds2@kabroda.com")
+    acct, cfg = _setup(db, qty=5.0, entry=100.0)          # holding a long, book 1000
+    acct.user_id = owner.id
+    db.commit()
+    r = client.post(f"/api/executor/accounts/{acct.id}/core-switch-config", json={"add_funds_usd": 100})
+    assert r.status_code == 200
+    db.refresh(cfg)
+    assert (cfg.allocation_usd, cfg.book_equity_usd, cfg.high_water_usd, cfg.position_qty) == (1100, 1100, 1100, 5.0)
+    # the long is unchanged now; the exit books its P&L on top of the bigger book ...
+    _run(cse.process_account(db, acct, cfg, DAY, FLAT_CLOSES, _at(0)))
+    assert cfg.book_equity_usd == pytest.approx(1100 + 5.0 * (90.0 - 100.0) - 5.0 * 90.0 * cse.TAKER_FEE)
+    # ... and the next entry is sized from it
+    book = cfg.book_equity_usd
+    day2 = DAY + datetime.timedelta(days=1)
+    _run(cse.process_account(db, acct, cfg, day2, _closes(110.0, 100.0, day=day2), _at(0).replace(day=day2.day)))
+    assert cfg.position_qty == pytest.approx(book / 110.0)
+    db.query(UserModel).filter(UserModel.id == owner.id).delete()
+    db.commit()
