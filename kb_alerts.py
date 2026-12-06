@@ -17,6 +17,10 @@ TradingView can't add headers, so the secret sits in the URL path; it fails clos
 
 Setup cards: the records are copied from the Kabroda AI Brain repo, ANDY/BTC_SETUP_BOARD_2026-12-05.md and
 btc_research/bias_retest/S4B3_PLAN.md. None of these setups has passed the full test after costs; the cards say so.
+2026-12-06: corrected per the outside audit (Brain repo ANDY/AUDIT_TRADINGVIEW_2026-12-05.md): RS "stop/target" are
+untested measuring lines (KOS_PLAN.md v2: net -0.066%, t -2.27); NM2 lost after costs on both build halves
+(brt_build.csv row 15m BB market tight M3 4h200 NY: -0.34R t -2.62 / -0.32R t -2.99); alert 3R vs chart 3R; one
+trade at a time in the test.
 """
 from __future__ import annotations
 
@@ -38,11 +42,13 @@ CARDS: Dict[str, Dict[str, Any]] = {
                 "got a hard push. Long when the big candle closes up and EMA 21 is above EMA 55; short when it closes "
                 "down and EMA 21 is below EMA 55. Any time of day.",
         "levels": "The two dashed lines are 2 ATR from the close, one each way. The test asked which one price hits "
-                  "first.",
+                  "first. The alert message calls them \"stop\" and \"target\", but that 1:1 trade was never tested: "
+                  "they are measuring lines, not a trade plan. The RS trades that were tested lost after fees "
+                  "(unseen years: -0.066% a trade, t -2.27).",
         "record": "Price hit the line in the spike's direction first 53.6% of the time vs 49.9% for random entries "
-                  "(unseen years 2020-22). A small real lean, but no trade built on it made money after fees. Use it "
-                  "as context, not as a trade.",
-        "status": "Setup moves (tested); trade not passed",
+                  "(1,193 setups, unseen years 2020-22). A small real lean, but no trade built on it made money after "
+                  "fees. Use it as context, not as a trade.",
+        "status": "Setup moves (tested); trade not passed, lost after fees",
     },
     "NM1": {
         "code": "NM1",
@@ -52,9 +58,11 @@ CARDS: Dict[str, Dict[str, Any]] = {
                 "today, weighted by volume; it restarts at midnight UTC). Long when it crosses up, short when it "
                 "crosses down. Only for hours closing 8:00-12:00 New York, Monday-Friday.",
         "levels": "Entry at the next candle's open. Stop half an ATR past the VWAP. Take half off at 3R, then trail the "
-                  "rest 2 ATR behind the best price.",
+                  "rest 2 ATR behind the best price. The alert's 3R price is worked out from the signal close; the "
+                  "chart redraws it from the next open, so the two differ slightly. The test took one trade at a time: "
+                  "an alert while an earlier NM1 trade is still open has no record.",
         "record": "Unseen years 2020-22: +0.24R a trade before fees (t 1.81; the pass mark is 2.33). After costs: "
-                  "+0.09R unseen, about 0 on 2022-25. Forward test from 2026-12-06, judged at 40 trades.",
+                  "+0.09R unseen, about 0 on 2022-25 (-0.003R). Forward test from 2026-12-06, judged at 40 trades.",
         "status": "Candidate, not passed",
     },
     "NM2": {
@@ -65,11 +73,14 @@ CARDS: Dict[str, Dict[str, Any]] = {
                 "long above the upper band when the last 4h candle closed above its 200 average, short below the "
                 "lower band when it closed below. Only for candles closing 8:00-12:00 New York, Monday-Friday.",
         "levels": "Entry at the next candle's open. Stop half an ATR past the band. Take half off at 3R, then trail the "
-                  "rest 2 ATR behind the best price.",
-        "record": "Unseen years 2020-22: +0.31R a trade before fees (t 2.31), just short of the pass mark. After costs: "
-                  "-0.04R unseen, -0.32R on 2022-25: its stops are tight, so fees eat about half an R a trade. "
-                  "Forward test from 2026-12-06, judged at 40 trades.",
-        "status": "Candidate, not passed",
+                  "rest 2 ATR behind the best price. The alert's 3R price is worked out from the signal close; the "
+                  "chart redraws it from the next open, so the two differ slightly. The test took one trade at a time: "
+                  "an alert while an earlier NM2 trade is still open has no record.",
+        "record": "Unseen years 2020-22: +0.31R a trade before fees (t 2.31), just short of the pass mark of 2.33. "
+                  "After costs it lost money: -0.34R and -0.32R a trade on the two halves of 2022-25 (t -2.62 and "
+                  "-2.99, about 350 trades each, a loss too steady to be luck), -0.04R on the unseen years. Its stops "
+                  "are tight, so fees eat about half an R a trade. Forward test from 2026-12-06, judged at 40 trades.",
+        "status": "Not passed: lost money after costs",
     },
 }
 
