@@ -2,158 +2,205 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>KABRODA // ACCOUNTS &amp; CORE SWITCH</title>
     {% include 'pwa_head.html' %}
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/site.css">
     <style>
-        body { background: #140d09; color: #f2e3cf; font-family: 'Inter', sans-serif; padding: 20px; }
+        /* 2026-12-05 redesign (Andy: "nice like website looking, modern day kind of buttons"). Same buttons, same
+           routes, same element IDs as before; only the layout and words changed. Colors from static/site.css. */
+        body { background: var(--bg-deep, #140d09); color: var(--text-primary, #f2e3cf); font-family: 'Inter', sans-serif; margin: 0; }
+        .wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 60px; }
 
-        .exec-header { display: flex; justify-content: space-between; align-items: center; margin: 30px 0 15px; }
-        .exec-title { font-family: 'JetBrains Mono'; font-size: 14px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px; }
-        .stage-badge { background: rgba(250, 204, 21, 0.1); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.3); padding: 4px 10px; border-radius: 4px; font-family: 'JetBrains Mono'; font-size: 11px; font-weight: 800; }
+        .page-head { margin: 10px 0 18px; }
+        .page-head h1 { font-size: 24px; font-weight: 800; margin: 0 0 4px; letter-spacing: -0.3px; }
+        .page-head p { margin: 0; color: var(--text-secondary, #c9a880); font-size: 14px; line-height: 1.5; }
 
-        .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; margin-bottom: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
-        .card-header { background: #1e293b; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
-        .card-title { font-family: 'JetBrains Mono'; font-size: 11px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px; }
-        .card-body { padding: 16px 18px; }
+        .section-label { font-size: 12px; font-weight: 700; color: var(--text-muted, #8a6f57); text-transform: uppercase; letter-spacing: 1.2px; margin: 26px 0 10px; }
 
-        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
-        th { color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid #334155; }
-        td { padding: 10px; border-bottom: 1px solid #1e293b; color: #e2e8f0; font-family: 'JetBrains Mono'; font-size: 12px; }
-        tr:last-child td { border-bottom: none; }
+        .panel { background: var(--bg-card, #251a14); border: 1px solid var(--border-faint, #3a2820); border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
 
-        .badge { padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 800; font-family: 'JetBrains Mono'; text-transform: uppercase; }
-        .badge-ok { background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
-        .badge-warn { background: rgba(245,158,11,0.1); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
-        .badge-danger { background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
-        .badge-neutral { background: rgba(148,163,184,0.1); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+        /* Safety bar: two tiles side by side */
+        .safety { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 700px) { .safety { grid-template-columns: 1fr; } }
+        .tile { background: var(--bg-card, #251a14); border: 1px solid var(--border-faint, #3a2820); border-radius: 16px; padding: 16px; }
+        .tile-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .tile h3 { font-size: 15px; font-weight: 700; margin: 0; }
+        .tile p { font-size: 13px; color: var(--text-secondary, #c9a880); line-height: 1.5; margin: 8px 0 12px; }
 
-        .btn { border: 1px solid #475569; color: #cbd5e1; background: transparent; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono'; margin-left: 6px; }
-        .btn:hover { background: #334155; color: #fff; }
-        .btn-danger { border-color: #7f1d1d; color: #fca5a5; }
-        .btn-danger:hover { background: #450a0a; color: #fff; }
-        .btn-ok { border-color: #065f46; color: #6ee7b7; }
-        .btn-ok:hover { background: #064e3b; color: #fff; }
+        /* Pills */
+        .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+        .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        .pill.plain::before { display: none; }
+        .pill-ok { background: rgba(52,211,153,0.12); color: #34d399; }
+        .pill-warn { background: rgba(250,204,21,0.12); color: #facc15; }
+        .pill-danger { background: rgba(248,113,113,0.14); color: #f87171; }
+        .pill-neutral { background: rgba(201,168,128,0.12); color: var(--text-secondary, #c9a880); }
+
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border-mid, #4d3526); background: var(--bg-elevated, #301f17); color: var(--text-primary, #f2e3cf); padding: 9px 16px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; transition: background .15s, border-color .15s, transform .05s; }
+        .btn:hover { border-color: var(--accent, #c8813a); }
+        .btn:active { transform: translateY(1px); }
+        .btn-primary { background: var(--accent, #c8813a); border-color: var(--accent, #c8813a); color: #1a110c; }
+        .btn-primary:hover { background: var(--accent-bright, #e09840); border-color: var(--accent-bright, #e09840); }
+        .btn-danger { background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.45); color: #fca5a5; }
+        .btn-danger:hover { background: rgba(248,113,113,0.22); border-color: #f87171; }
+        .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary, #c9a880); }
+        .btn-ghost:hover { background: var(--bg-elevated, #301f17); border-color: var(--border-faint, #3a2820); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
         .btn[disabled] { opacity: 0.4; cursor: not-allowed; }
-        .btn[disabled]:hover { background: transparent; color: #cbd5e1; }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-        input[type=text], input[type=number], input[type=password] { background: #020617; border: 1px solid #475569; color: #fff; padding: 8px 10px; border-radius: 4px; font-family: 'JetBrains Mono'; font-size: 12px; }
+        /* Forms */
+        .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--text-secondary, #c9a880); }
+        .field input, .field select { background: var(--bg-input, #1a110c); border: 1px solid var(--border-mid, #4d3526); color: var(--text-primary, #f2e3cf); padding: 10px 12px; border-radius: 10px; font-size: 14px; font-family: 'Inter', sans-serif; min-width: 0; }
+        .field input:focus, .field select:focus { outline: none; border-color: var(--accent, #c8813a); box-shadow: 0 0 0 3px var(--accent-glow, rgba(200,129,58,0.15)); }
+        .form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        .form-row .field { flex: 1 1 180px; }
+        .check { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-primary, #f2e3cf); cursor: pointer; }
+        .check input { width: 18px; height: 18px; accent-color: var(--accent, #c8813a); }
+        .hint { font-size: 12px; color: var(--text-muted, #8a6f57); line-height: 1.5; margin: 8px 0 0; }
+        .result { font-size: 13px; margin-top: 8px; }
 
-        .risk-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
-        .risk-form label { font-size: 11px; color: #94a3b8; display: flex; flex-direction: column; gap: 4px; }
-        .risk-form input { width: 100px; }
+        /* Toggle switch (the Core Switch on/off checkbox) */
+        .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 600; position: relative; }
+        .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .switch .track { width: 42px; height: 24px; border-radius: 999px; background: var(--border-mid, #4d3526); position: relative; transition: background .2s; flex: none; }
+        .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #f2e3cf; transition: left .2s; }
+        .switch input:checked + .track { background: #34d399; }
+        .switch input:checked + .track::after { left: 21px; }
+        .switch input:focus-visible + .track { box-shadow: 0 0 0 3px var(--accent-glow, rgba(200,129,58,0.15)); }
 
-        .empty { color: #64748b; font-size: 12px; padding: 10px; font-family: 'JetBrains Mono'; }
-        #globalStatus { margin-bottom: 20px; }
+        /* Account card */
+        .acct { background: var(--bg-card, #251a14); border: 1px solid var(--border-faint, #3a2820); border-radius: 18px; margin-bottom: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+        .acct-head { padding: 18px 18px 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+        .acct-name { font-size: 19px; font-weight: 800; margin: 0 0 8px; }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border-faint, #3a2820); border-top: 1px solid var(--border-faint, #3a2820); }
+        @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+        .stat { background: var(--bg-surface, #1c1410); padding: 12px 16px; }
+        .stat span { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted, #8a6f57); text-transform: uppercase; letter-spacing: 0.8px; }
+        .stat b { display: block; font-size: 16px; font-weight: 700; margin-top: 3px; font-family: 'JetBrains Mono', monospace; }
+        .stat small { font-size: 11px; font-weight: 500; color: var(--text-muted, #8a6f57); }
+        .paused-note { padding: 10px 18px; background: rgba(248,113,113,0.10); color: #fca5a5; font-size: 13px; }
+        .acct-section { padding: 16px 18px; border-top: 1px solid var(--border-faint, #3a2820); }
+        .acct-section h4 { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+        .acct-section .lead { font-size: 13px; color: var(--text-secondary, #c9a880); line-height: 1.55; margin: 0 0 14px; }
+        .live-box { background: rgba(250,204,21,0.06); border: 1px solid rgba(250,204,21,0.25); border-radius: 12px; padding: 14px; }
 
-        .danger-zone { border: 1px solid #7f1d1d; background: rgba(127,29,29,0.06); border-radius: 6px; padding: 12px; margin-top: 10px; }
-        .danger-zone-title { font-family: 'JetBrains Mono'; font-size: 11px; font-weight: 800; color: #fca5a5; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
-        .danger-zone input[type=text] { width: 260px; }
+        /* Folds */
+        details.fold { border-top: 1px solid var(--border-faint, #3a2820); }
+        details.fold > summary { list-style: none; cursor: pointer; padding: 14px 18px; font-size: 14px; font-weight: 600; color: var(--text-secondary, #c9a880); display: flex; justify-content: space-between; align-items: center; }
+        details.fold > summary::-webkit-details-marker { display: none; }
+        details.fold > summary::after { content: "▾"; transition: transform .2s; color: var(--text-muted, #8a6f57); }
+        details.fold[open] > summary::after { transform: rotate(180deg); }
+        details.fold > summary:hover { color: var(--text-primary, #f2e3cf); }
+        details.fold > .fold-body { padding: 0 18px 16px; }
+        details.fold.bare { border-top: none; }
+        details.fold.bare > summary { padding: 0; font-size: 13px; }
+        details.fold.bare > .fold-body { padding: 12px 0 0; }
 
-        .setup-step { border: 1px solid #1e293b; border-radius: 6px; padding: 12px; margin-top: 10px; }
-        .setup-step-title { font-family: 'JetBrains Mono'; font-size: 11px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-        .setup-step-num { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #334155; color: #cbd5e1; font-size: 10px; }
-        .setup-step-done .setup-step-num { background: #065f46; color: #6ee7b7; }
-        .go-live-step { border-color: #78350f; background: rgba(120,53,15,0.06); }
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+        th { color: var(--text-muted, #8a6f57); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; padding: 8px; border-bottom: 1px solid var(--border-mid, #4d3526); }
+        td { padding: 8px; border-bottom: 1px solid var(--border-faint, #3a2820); font-family: 'JetBrains Mono', monospace; }
+        tr:last-child td { border-bottom: none; }
+        .table-scroll { overflow-x: auto; }
 
-        details > summary { cursor: pointer; font-size: 11px; color: #94a3b8; }
-        details.collapsed-section { margin-top: 10px; }
-
+        .empty { color: var(--text-muted, #8a6f57); font-size: 13px; padding: 6px 0; margin: 0; }
+        pre.verify { white-space: pre-wrap; word-break: break-word; background: var(--bg-input, #1a110c); border: 1px solid var(--border-faint, #3a2820); border-radius: 10px; padding: 12px; font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--text-secondary, #c9a880); margin: 10px 0 0; }
+        .inactive { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border-faint, #3a2820); border-radius: 12px; margin-bottom: 8px; opacity: 0.75; }
     </style>
 </head>
 <body>
 
     {% include 'nav.html' %}
 
-    <div class="exec-header">
-        <span class="exec-title">Accounts &amp; Core Switch -- Bitunix Futures</span>
-        <span class="stage-badge">LIVE ORDERS OFF BY DEFAULT, ENABLED HERE</span>
+    <div class="wrap">
+
+    <div class="page-head">
+        <h1>Accounts &amp; Core Switch</h1>
+        <p>Your Bitunix futures accounts. Core Switch trades only the BTCUSDT perpetual in an account's <strong>futures wallet</strong>; it never touches spot.</p>
     </div>
 
-    <div class="card" id="globalStatus">
-        <div class="card-header"><span class="card-title">Safety Controls</span></div>
-        <div class="card-body">
-            <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid #1e293b;">
-                <div>
-                    <strong style="font-family:'JetBrains Mono'; font-size:12px;">Global Kill Switch</strong>
-                    <span id="killSwitchStatusBadge" style="margin-left:8px;"></span>
-                    <p class="empty" style="padding:4px 0 0;">Blocks every real order on every account, whatever its own mode or kill switch. Core Switch accounts in DRY_RUN (practice mode) keep simulating; use the account's own kill switch to stop one.</p>
-                </div>
-                {% if is_admin %}
-                <div>
-                    <button class="btn btn-danger" onclick="engageGlobalKillSwitch()">ENGAGE GLOBAL STOP</button>
-                    <button class="btn btn-ok" onclick="releaseGlobalKillSwitch()">RELEASE</button>
-                </div>
-                {% endif %}
+    <div class="section-label">Safety switches</div>
+    <div class="safety" id="globalStatus">
+        <div class="tile">
+            <div class="tile-top">
+                <h3>Emergency stop, all accounts</h3>
+                <span id="killSwitchStatusBadge"></span>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px;">
-                <div>
-                    <strong style="font-family:'JetBrains Mono'; font-size:12px;">Live Orders -- Global Switch</strong>
-                    <span id="liveOrdersStatusBadge" style="margin-left:8px;"></span>
-                    <p class="empty" style="padding:4px 0 0;">Must be ON, together with an account's own mode being LIVE and its kill switch clear, before that account's real orders can ever be placed. OFF by default.</p>
-                </div>
-            </div>
+            <p>While it's on, no account can place a real order. Practice mode keeps running; to stop one account, use that account's own Emergency stop.</p>
             {% if is_admin %}
-            <div class="risk-form">
-                <label>Reason<input type="text" id="liveOrdersReason" placeholder="e.g. going live for real trading"></label>
-                <label>Type exactly: CONFIRM ENABLE LIVE ORDERS<input type="text" id="liveOrdersConfirm" placeholder="CONFIRM ENABLE LIVE ORDERS"></label>
-                <button class="btn btn-danger" onclick="enableLiveOrders()" style="align-self:flex-end;">ENABLE LIVE ORDERS</button>
-                <button class="btn btn-ok" onclick="disableLiveOrders()" style="align-self:flex-end;">DISABLE LIVE ORDERS</button>
+            <div class="btn-row">
+                <button class="btn btn-danger btn-sm" id="globalStopBtn" onclick="engageGlobalKillSwitch()">Turn on emergency stop</button>
+                <button class="btn btn-sm" id="globalReleaseBtn" onclick="releaseGlobalKillSwitch()">Turn off emergency stop</button>
             </div>
+            {% endif %}
+        </div>
+        <div class="tile">
+            <div class="tile-top">
+                <h3>Live orders, site-wide</h3>
+                <span id="liveOrdersStatusBadge"></span>
+            </div>
+            <p>Must be on, with the account in Live mode and no emergency stop, before an account can place a real order. Off by default.</p>
+            {% if is_admin %}
+            <details class="fold bare">
+                <summary>Change</summary>
+                <div class="fold-body">
+                    <div class="form-row">
+                        <label class="field">Reason<input type="text" id="liveOrdersReason" placeholder="e.g. going live for real trading"></label>
+                        <label class="field">Type exactly: CONFIRM ENABLE LIVE ORDERS<input type="text" id="liveOrdersConfirm" placeholder="CONFIRM ENABLE LIVE ORDERS"></label>
+                    </div>
+                    <div class="btn-row" style="margin-top:10px;">
+                        <button class="btn btn-danger btn-sm" onclick="enableLiveOrders()">Turn on live orders</button>
+                        <button class="btn btn-sm" onclick="disableLiveOrders()">Turn off live orders</button>
+                    </div>
+                </div>
+            </details>
             {% else %}
-            <p class="empty">Admin only to enable/disable.</p>
+            <p class="hint">Only an admin can change this.</p>
             {% endif %}
         </div>
     </div>
 
+    <div class="section-label">Accounts <span id="accountCount" style="color:var(--text-secondary,#c9a880); margin-left:4px;"></span></div>
+    <div id="accountsBody"><p class="empty">Loading...</p></div>
 
-    <div class="card">
-        <div class="card-header"><span class="card-title">Create Account</span></div>
-        <div class="card-body">
-            <div class="risk-form">
-                {% if is_admin %}
-                <label>User (defaults to you -- pick someone else only to set an account up on their behalf)<select id="newAccountUserId">
-                    {% for u in all_users %}
-                    <option value="{{ u.id }}" data-is-you="{{ 'true' if u.id == user.id else 'false' }}" {% if u.id == user.id %}selected{% endif %}>#{{ u.id }} -- {{ u.email }}{% if u.id == user.id %} (you){% endif %}</option>
-                    {% endfor %}
-                </select></label>
-                {% endif %}
-                <label>Label<input type="text" id="newAccountLabel" placeholder="e.g. andy_bitunix_main"></label>
-                <label>Exchange<input type="text" id="newAccountExchange" value="bitunix"></label>
-                <button class="btn btn-ok" onclick="createAccount()" style="align-self:flex-end;">CREATE ACCOUNT</button>
+    <div id="inactiveAccountsToggleWrap" style="display:none; margin-bottom:14px;">
+        <button id="inactiveAccountsToggle" class="btn btn-ghost btn-sm" onclick="toggleInactiveAccounts()">Show 0 deactivated accounts</button>
+        <div id="inactiveAccountsBody" style="display:none; margin-top:10px;"></div>
+    </div>
+
+    <div class="panel">
+        <details class="fold bare">
+            <summary style="font-size:14px;">+ Add an account</summary>
+            <div class="fold-body">
+                <div class="form-row">
+                    {% if is_admin %}
+                    <label class="field" style="flex-basis:100%;">Owner (you, unless you're setting it up for someone else)<select id="newAccountUserId">
+                        {% for u in all_users %}
+                        <option value="{{ u.id }}" data-is-you="{{ 'true' if u.id == user.id else 'false' }}" {% if u.id == user.id %}selected{% endif %}>#{{ u.id }} -- {{ u.email }}{% if u.id == user.id %} (you){% endif %}</option>
+                        {% endfor %}
+                    </select></label>
+                    {% endif %}
+                    <label class="field">Name<input type="text" id="newAccountLabel" placeholder="e.g. andy_bitunix_main"></label>
+                    <label class="field">Exchange<input type="text" id="newAccountExchange" value="bitunix"></label>
+                    <button class="btn btn-primary" onclick="createAccount()">Create account</button>
+                </div>
+                <p class="hint">A new account starts in practice mode and never places a real order until you set it up and choose Go Live. Your accounts are private: nobody else sees them here, and you don't see theirs.</p>
             </div>
-            <p class="empty" style="margin-top:8px;">
-                Creates a new account, owned by you (unless you picked someone else above), in DRY_RUN mode.
-                It stays DRY_RUN -- never places a real order -- until you complete the setup steps below and explicitly go LIVE.
-                This is your own private setup: nobody else's accounts, credentials, or trades appear anywhere on this page for you, and yours won't appear on theirs.
-            </p>
-        </div>
+        </details>
     </div>
 
-    <div class="card">
-        <div class="card-header">
-            <span class="card-title">Accounts</span>
-            <span id="accountCount" class="card-title"></span>
-        </div>
-        <div class="card-body" id="accountsBody">
-            <p class="empty">Loading...</p>
-        </div>
-        <div id="inactiveAccountsToggleWrap" style="display:none; padding:0 20px 16px;">
-            <button id="inactiveAccountsToggle" class="btn" onclick="toggleInactiveAccounts()" style="font-size:11px;">SHOW 0 DEACTIVATED ACCOUNT(S)</button>
-            <div id="inactiveAccountsBody" style="display:none; margin-top:12px;"></div>
-        </div>
+    <div class="panel">
+        <details class="fold bare">
+            <summary style="font-size:14px;">History of every change</summary>
+            <div class="fold-body"><div id="auditBody" class="table-scroll"><p class="empty">Loading...</p></div></div>
+        </details>
     </div>
 
-
-    <div class="card">
-        <div class="card-header"><span class="card-title">Audit Log</span></div>
-        <div class="card-body">
-            <details class="collapsed-section">
-                <summary>Every account/global event, chronological -- click to expand</summary>
-                <div id="auditBody" style="margin-top:10px;"><p class="empty">Loading...</p></div>
-            </details>
-        </div>
     </div>
 
 <script>
@@ -169,33 +216,37 @@ function escapeHtml(s) {
 // 2026-09-06, real bug caught live by Andy: every timestamp this page
 // renders comes from a naive datetime.utcnow()-based DB column,
 // serialized server-side via Python's .isoformat() -- which omits any
-// timezone marker (e.g. "2026-09-06T18:18:07.123456", not "...Z"). Per
-// the JS Date spec, a date-time string with NO timezone designator is
-// parsed as LOCAL time, not UTC -- so a server timestamp of 18:18 UTC
-// displayed as if it were already 18:18 in the viewer's own timezone
-// (confirmed live: showed "6:18 PM" when it was actually ~1:18 PM
-// Andy's local Central time, a 5-hour gap matching UTC-5). Every
-// timestamp on this page is confirmed UTC at the source, so appending
-// "Z" when no zone marker is already present is always correct here.
+// timezone marker. Per the JS Date spec, a date-time string with NO
+// timezone designator is parsed as LOCAL time, not UTC. Every timestamp
+// on this page is UTC at the source, so appending "Z" when no zone
+// marker is already present is always correct here.
 function _parseServerTimestamp(isoStr) {
     if (!isoStr) return null;
     const hasZone = /[Zz]$/.test(isoStr) || /[+-]\d{2}:?\d{2}$/.test(isoStr);
     return new Date(hasZone ? isoStr : isoStr + "Z");
 }
 
-// ------------------------------------------------------------------ live orders global gate (Stage 2, 2026-09-05)
+function _exchangeName(ex) { return (ex || "").trim().toLowerCase() === "bitunix" ? "Bitunix futures" : escapeHtml(ex); }
+function _pill(cls, text) { return `<span class="pill ${cls}">${text}</span>`; }
+function _isBitunix(a) { return (a.exchange || "").trim().toLowerCase() === "bitunix"; }
+
+// ------------------------------------------------------------------ safety switches
 
 let globalConfig = { global_kill_switch_engaged: false, live_orders_enabled: false };
 
 async function loadGlobalConfig() {
     const data = await api("/api/executor/global-config");
     if (data.ok) globalConfig = data;
+    const stopOn = !!globalConfig.global_kill_switch_engaged;
     const killBadge = document.getElementById("killSwitchStatusBadge");
-    if (killBadge) killBadge.innerHTML = globalConfig.global_kill_switch_engaged
-        ? '<span class="badge badge-danger">ENGAGED</span>' : '<span class="badge badge-ok">CLEAR</span>';
+    if (killBadge) killBadge.innerHTML = stopOn ? _pill("pill-danger", "On") : _pill("pill-ok", "Off");
+    const stopBtn = document.getElementById("globalStopBtn");
+    const relBtn = document.getElementById("globalReleaseBtn");
+    if (stopBtn) stopBtn.style.display = stopOn ? "none" : "";
+    if (relBtn) relBtn.style.display = stopOn ? "" : "none";
     const liveBadge = document.getElementById("liveOrdersStatusBadge");
     if (liveBadge) liveBadge.innerHTML = globalConfig.live_orders_enabled
-        ? '<span class="badge badge-danger">ENABLED -- REAL ORDERS CAN BE PLACED</span>' : '<span class="badge badge-neutral">DISABLED</span>';
+        ? _pill("pill-warn", "On: real orders allowed") : _pill("pill-neutral", "Off");
 }
 
 async function enableLiveOrders() {
@@ -214,120 +265,140 @@ async function disableLiveOrders() {
     loadAccounts();
 }
 
+// ------------------------------------------------------------------ accounts
+
+function _accountCard(a) {
+    const chips = [
+        _pill("pill-neutral plain", _exchangeName(a.exchange)),
+        a.mode === "LIVE" ? _pill("pill-danger", "Live") : _pill("pill-ok", "Practice mode"),
+        a.kill_switch_engaged ? _pill("pill-danger", "Emergency stop on") : "",
+        a.has_credentials ? "" : _pill("pill-warn", "API keys not set"),
+    ].join("");
+
+    // Core Switch is offered only on Bitunix accounts (the server refuses it anywhere else).
+    const coreSwitch = _isBitunix(a) ? `
+        <div class="acct-section" id="coreSwitch-${a.id}">
+            <h4>Core Switch (BTC long-term, daily)</h4>
+            <p class="lead">Once a day after 00:02 UTC: if yesterday's BTC close is above its 50-day average, hold a 1x long on the BTCUSDT perpetual; otherwise stay flat. It trades only when that changes (about 20 times a year), in this account's Bitunix futures wallet. It owns this account's BTCUSDT position, so keep nothing else on the account. In practice mode it only records what it would do.</p>
+            <div class="form-row">
+                <label class="field" style="flex:0 1 220px;">Money for Core Switch (USDT)<input type="number" step="1" min="1" id="csAlloc-${a.id}"></label>
+                <label class="switch" style="margin-bottom:10px;"><input type="checkbox" id="csEnabled-${a.id}"><span class="track"></span> Core Switch on</label>
+            </div>
+            <label class="check" id="csDedicateWrap-${a.id}" style="margin-top:12px;"><input type="checkbox" id="csDedicate-${a.id}"> I understand this account becomes Core Switch only</label>
+            <div class="btn-row" style="margin-top:14px;">
+                <button class="btn btn-primary" onclick="saveCoreSwitchConfig(${a.id})">Save Core Switch</button>
+                <button class="btn" id="csResume-${a.id}" onclick="resumeCoreSwitch(${a.id})" style="display:none;">Resume after pause</button>
+            </div>
+            <p class="result" id="csSaveResult-${a.id}" style="display:none;"></p>
+        </div>` : `
+        <div class="acct-section">
+            <p class="lead" style="margin:0;">Core Switch runs only on Bitunix accounts.</p>
+        </div>`;
+
+    const coreSwitchFolds = _isBitunix(a) ? `
+        <details class="fold">
+            <summary>Add money</summary>
+            <div class="fold-body">
+                <div class="form-row">
+                    <label class="field" style="flex:0 1 220px;">Amount (USDT)<input type="number" step="1" min="1" id="csAddFunds-${a.id}" placeholder="e.g. 100"></label>
+                    <button class="btn" onclick="addCoreSwitchFunds(${a.id})">Add money</button>
+                </div>
+                <p class="hint">First move the USDT into this account's Bitunix futures wallet, then record it here. Core Switch uses it at its next entry (while it holds a long, new money waits for the next switch to long). It counts as money put in, not profit.</p>
+            </div>
+        </details>
+        <details class="fold">
+            <summary>Last 10 days</summary>
+            <div class="fold-body"><div id="csDays-${a.id}" class="table-scroll"><p class="empty">No days recorded yet.</p></div></div>
+        </details>` : "";
+
+    const keysNote = a.has_credentials
+        ? `<p class="hint" style="margin-top:0;">Saved${a.credential_set_at ? " " + _parseServerTimestamp(a.credential_set_at).toLocaleString() : ""}. To replace them, enter new ones:</p>`
+        : `<p class="hint" style="margin-top:0;">Paste a Bitunix futures API key and secret for this account.</p>`;
+
+    return `
+    <div class="acct">
+        <div class="acct-head">
+            <div>
+                <div class="acct-name">${escapeHtml(a.label)}</div>
+                <div class="chips">${chips}</div>
+            </div>
+            <div class="btn-row">
+                ${a.kill_switch_engaged
+                    ? `<button class="btn btn-sm" onclick="releaseKillSwitch(${a.id})">Turn off emergency stop</button>`
+                    : `<button class="btn btn-danger btn-sm" onclick="engageKillSwitch(${a.id})">Emergency stop</button>`}
+                <button class="btn btn-ghost btn-sm" data-label="${escapeHtml(a.label)}" onclick="deactivateAccount(${a.id}, this.dataset.label)" title="Reversible: hides this account and stops it trading; its history is kept">Deactivate</button>
+            </div>
+        </div>
+        <div id="csStatus-${a.id}"></div>
+        ${coreSwitch}
+        <div class="acct-section" id="goLive-${a.id}">
+            <h4>Go Live</h4>
+            <div id="goLiveBody-${a.id}"><p class="empty">Loading...</p></div>
+        </div>
+        ${coreSwitchFolds}
+        <details class="fold">
+            <summary>API keys and connection check</summary>
+            <div class="fold-body">
+                ${keysNote}
+                <div class="form-row" id="credRotate-${a.id}">
+                    <label class="field">API key<input type="password" id="apiKey-${a.id}" autocomplete="off"></label>
+                    <label class="field">API secret<input type="password" id="apiSecret-${a.id}" autocomplete="off"></label>
+                    <button class="btn" onclick="setCredentials(${a.id})">Save keys</button>
+                </div>
+                <div class="btn-row" style="margin-top:14px;">
+                    <button class="btn" onclick="testConnection(${a.id})" ${a.has_credentials ? "" : "disabled"}>Check connection</button>
+                    <span class="hint" style="margin:0;">${a.has_credentials ? "Read-only: balance, leverage and margin mode, trading pairs. No order is placed." : "Save keys first."}</span>
+                </div>
+                <pre class="verify" id="testResult-${a.id}" style="display:none;"></pre>
+            </div>
+        </details>
+    </div>`;
+}
+
 async function loadAccounts() {
     const data = await api("/api/executor/accounts");
     const body = document.getElementById("accountsBody");
     const count = document.getElementById("accountCount");
     if (!data.ok) { body.innerHTML = `<p class="empty">${escapeHtml(data.error || "failed to load")}</p>`; return; }
 
-    // Deactivated accounts (is_active=false) sit in a collapsed section --
-    // reversible (REACTIVATE), not a real delete.
+    // Deactivated accounts (is_active=false) sit in a folded list --
+    // reversible (Reactivate), not a real delete.
     const activeAccounts = data.accounts.filter(a => a.is_active);
     const inactiveAccounts = data.accounts.filter(a => !a.is_active);
 
-    count.textContent = activeAccounts.length + " ACCOUNT(S)";
+    count.textContent = String(activeAccounts.length);
     const toggleWrap = document.getElementById("inactiveAccountsToggleWrap");
     const inactiveBody = document.getElementById("inactiveAccountsBody");
     if (inactiveAccounts.length) {
         toggleWrap.style.display = "block";
         const stillShowing = inactiveBody.style.display !== "none";
         document.getElementById("inactiveAccountsToggle").innerText =
-            (stillShowing ? "HIDE " : "SHOW ") + inactiveAccounts.length + " DEACTIVATED ACCOUNT(S)";
+            (stillShowing ? "Hide " : "Show ") + inactiveAccounts.length + " deactivated account" + (inactiveAccounts.length === 1 ? "" : "s");
         inactiveBody.innerHTML = inactiveAccounts.map(a => `
-            <div style="border:1px solid #1e293b; border-radius:6px; padding:12px 14px; margin-bottom:8px; opacity:0.6;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div>
-                        <strong style="font-family:'JetBrains Mono'; font-size:13px;">${escapeHtml(a.label)}</strong>
-                        <span class="badge badge-neutral" style="margin-left:8px;">${escapeHtml(a.exchange)}</span>
-                        <span class="badge badge-neutral" style="margin-left:4px;">DEACTIVATED</span>
-                    </div>
-                    <button class="btn btn-ok" onclick="reactivateAccount(${a.id})">REACTIVATE</button>
+            <div class="inactive">
+                <div>
+                    <strong>${escapeHtml(a.label)}</strong>
+                    <span class="pill pill-neutral plain" style="margin-left:8px;">${_exchangeName(a.exchange)}</span>
+                    <span class="pill pill-neutral plain" style="margin-left:4px;">Deactivated</span>
                 </div>
+                <button class="btn btn-sm" onclick="reactivateAccount(${a.id})">Reactivate</button>
             </div>
         `).join("");
     } else {
         toggleWrap.style.display = "none";
     }
 
-    if (!activeAccounts.length) { body.innerHTML = '<p class="empty">No active accounts.</p>'; return; }
+    if (!activeAccounts.length) { body.innerHTML = '<div class="panel"><p class="empty">No active accounts. Add one below.</p></div>'; return; }
 
-    body.innerHTML = activeAccounts.map(a => `
-        <div style="border:1px solid #1e293b; border-radius:6px; padding:14px; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div>
-                    <strong style="font-family:'JetBrains Mono'; font-size:13px;">${escapeHtml(a.label)}</strong>
-                    <span class="badge badge-neutral" style="margin-left:8px;">${escapeHtml(a.exchange)}</span>
-                    <span class="badge ${a.mode === 'LIVE' ? 'badge-danger' : 'badge-ok'}" style="margin-left:4px;">${escapeHtml(a.mode)}</span>
-                    ${a.kill_switch_engaged ? '<span class="badge badge-danger" style="margin-left:4px;">KILL SWITCH ENGAGED</span>' : '<span class="badge badge-ok" style="margin-left:4px;">ACTIVE</span>'}
-                    ${a.has_credentials ? '' : '<span class="badge badge-warn" style="margin-left:4px;">NO CREDENTIALS SET</span>'}
-                    ${a.market_type === 'CORE_SWITCH' ? '<span class="badge badge-ok" style="margin-left:4px;">CORE SWITCH</span>' : ''}
-                </div>
-                <div>
-                    ${a.kill_switch_engaged
-                        ? `<button class="btn btn-ok" onclick="releaseKillSwitch(${a.id})">RELEASE KILL SWITCH</button>`
-                        : `<button class="btn btn-danger" onclick="engageKillSwitch(${a.id})">ENGAGE KILL SWITCH</button>`}
-                    <button class="btn" data-label="${escapeHtml(a.label)}" onclick="deactivateAccount(${a.id}, this.dataset.label)" title="Reversible -- moves this account out of your main list without deleting its history" style="margin-left:4px;">DEACTIVATE</button>
-                </div>
-            </div>
-
-            <div class="setup-step ${a.has_credentials ? 'setup-step-done' : ''}">
-                <div class="setup-step-title"><span class="setup-step-num">1</span> Credentials</div>
-                ${a.has_credentials
-                    ? `<p class="empty" style="padding:0;">Set${a.credential_set_at ? ' ' + _parseServerTimestamp(a.credential_set_at).toLocaleString() : ''}.
-                       <a href="#" onclick="event.preventDefault(); document.getElementById('credRotate-${a.id}').style.display='flex';" style="color:#93c5fd;">Rotate credentials</a></p>
-                       <div class="risk-form" id="credRotate-${a.id}" style="display:none;">
-                           <label>API key<input type="password" id="apiKey-${a.id}"></label>
-                           <label>API secret<input type="password" id="apiSecret-${a.id}"></label>
-                           <button class="btn" onclick="setCredentials(${a.id})" style="align-self:flex-end;">SAVE CREDENTIALS</button>
-                       </div>`
-                    : `<div class="risk-form">
-                           <label>API key<input type="password" id="apiKey-${a.id}"></label>
-                           <label>API secret<input type="password" id="apiSecret-${a.id}"></label>
-                           <button class="btn btn-ok" onclick="setCredentials(${a.id})" style="align-self:flex-end;">SAVE CREDENTIALS</button>
-                       </div>`}
-            </div>
-
-            <div class="setup-step">
-                <div class="setup-step-title"><span class="setup-step-num">2</span> Verify Auth</div>
-                <button class="btn ${a.has_credentials ? 'btn-ok' : ''}" onclick="testConnection(${a.id})" ${a.has_credentials ? '' : 'disabled'}>VERIFY AUTH (read-only, no order placed)</button>
-                ${a.has_credentials ? '' : '<span class="empty" style="margin-left:8px;">set credentials first</span>'}
-                <div id="testResult-${a.id}" class="empty" style="margin-top:8px; display:none; white-space:pre-wrap;"></div>
-            </div>
-
-            <div class="setup-step" id="coreSwitch-${a.id}" style="border-color:#14532d; background:rgba(20,83,45,0.08);">
-                <div class="setup-step-title" style="color:#86efac;"><span class="setup-step-num">3</span> Core Switch (BTC long-term, daily)</div>
-                <p class="empty" style="padding:0 0 8px;">Once a day after 00:02 UTC: if yesterday's BTC close is above its 50-day average, hold a 1x BTCUSDT long; otherwise stay flat. Orders only on a change (about 20 a year). Use an account with nothing else on it: Core Switch owns this account's BTCUSDT position. Before LIVE, set BTCUSDT to 1x ISOLATED on Bitunix by hand -- the bot refuses to enter otherwise. Follows this account's mode (DRY_RUN simulates, no orders).</p>
-                <div class="risk-form">
-                    <label>Allocation (USDT)<input type="number" step="1" min="1" id="csAlloc-${a.id}"></label>
-                    <label style="flex-direction:row; align-items:center; gap:6px;"><input type="checkbox" id="csEnabled-${a.id}"> Enabled</label>
-                    <label style="flex-direction:row; align-items:center; gap:6px;"><input type="checkbox" id="csDedicate-${a.id}"> I understand this account becomes Core Switch only</label>
-                    <button class="btn btn-ok" onclick="saveCoreSwitchConfig(${a.id})" style="align-self:flex-end;">SAVE CORE SWITCH</button>
-                    <button class="btn" id="csResume-${a.id}" onclick="resumeCoreSwitch(${a.id})" style="align-self:flex-end; display:none;">RESUME AFTER PAUSE</button>
-                </div>
-                <div class="risk-form" style="margin-top:8px;">
-                    <label>Add funds (USDT)<input type="number" step="1" min="1" id="csAddFunds-${a.id}" placeholder="e.g. 100"></label>
-                    <button class="btn" onclick="addCoreSwitchFunds(${a.id})" style="align-self:flex-end;">ADD FUNDS</button>
-                </div>
-                <p class="empty" style="padding:4px 0 0;">After you move new USDT into this account's Bitunix futures wallet, record it here. Core Switch uses it at its next entry (while it holds a long, the new money waits until the next switch to long). It counts as money put in, not profit.</p>
-                <p class="empty" id="csStatus-${a.id}" style="margin-top:6px;"></p>
-                <p class="empty" id="csSaveResult-${a.id}" style="margin-top:6px; display:none;"></p>
-                <div id="csDays-${a.id}"></div>
-            </div>
-
-            <div class="setup-step go-live-step" id="goLive-${a.id}">
-                <div class="setup-step-title" style="color:#fbbf24;"><span class="setup-step-num">4</span> Go Live</div>
-                <div id="goLiveBody-${a.id}"><p class="empty">Loading...</p></div>
-            </div>
-        </div>
-    `).join("");
+    body.innerHTML = activeAccounts.map(_accountCard).join("");
 
     for (const a of activeAccounts) {
         renderGoLiveSection(a.id, a);
-        loadCoreSwitchConfig(a.id);
+        if (_isBitunix(a)) loadCoreSwitchConfig(a.id);
     }
 }
 
-// ------------------------------------------------------------------ Core Switch per-account config (Step 8)
+// ------------------------------------------------------------------ Core Switch per-account config
 
 function _csFmt(v, d) { return (v === null || v === undefined) ? "-" : Number(v).toFixed(d); }
 
@@ -340,16 +411,25 @@ async function loadCoreSwitchConfig(accountId) {
     allocEl.dataset.saved = c.allocation_usd ?? "";
     document.getElementById(`csEnabled-${accountId}`).checked = !!c.enabled;
     document.getElementById(`csDedicate-${accountId}`).checked = !!c.dedicated;
-    document.getElementById(`csResume-${accountId}`).style.display = c.paused ? "inline-block" : "none";
-    const pos = c.position_qty ? `LONG ${_csFmt(c.position_qty, 4)} BTC from ${_csFmt(c.position_entry_price, 1)}` : "FLAT";
+    // Once the account is dedicated, the one-time "becomes Core Switch only" tick is done; hide it.
+    const dedWrap = document.getElementById(`csDedicateWrap-${accountId}`);
+    if (dedWrap) dedWrap.style.display = c.dedicated ? "none" : "";
+    document.getElementById(`csResume-${accountId}`).style.display = c.paused ? "inline-flex" : "none";
+    const pos = c.position_qty ? `Long ${_csFmt(c.position_qty, 4)} BTC <small>from ${_csFmt(c.position_entry_price, 1)}</small>` : "Flat";
     document.getElementById(`csStatus-${accountId}`).innerHTML =
-        `${c.enabled ? "ON" : "OFF"} (${escapeHtml(c.account_mode)}) &middot; ${pos} &middot; book ${_csFmt(c.book_equity_usd, 2)} USDT &middot; put in ${_csFmt(c.allocation_usd, 2)} USDT` +
-        (c.paused ? ` &middot; <span style="color:#fca5a5;">PAUSED: ${escapeHtml(c.paused_reason)}</span>` : "");
+        `<div class="stats">
+            <div class="stat"><span>Core Switch</span><b style="color:${c.enabled ? "#34d399" : "var(--text-secondary,#c9a880)"};">${c.enabled ? "On" : "Off"}</b></div>
+            <div class="stat"><span>Position</span><b>${pos}</b></div>
+            <div class="stat"><span>Book value</span><b>${_csFmt(c.book_equity_usd, 2)} <small>USDT</small></b></div>
+            <div class="stat"><span>Money put in</span><b>${_csFmt(c.allocation_usd, 2)} <small>USDT</small></b></div>
+        </div>` +
+        (c.paused ? `<div class="paused-note">Paused: ${escapeHtml(c.paused_reason)}</div>` : "");
     const rows = (resp.days || []).slice(0, 10).map(d =>
         `<tr><td>${escapeHtml(d.day_key)}</td><td>${escapeHtml(d.mode)}</td><td>${_csFmt(d.close_prev, 1)}</td><td>${_csFmt(d.sma50_prev, 1)}</td>` +
         `<td>${escapeHtml(d.action)}</td><td>${escapeHtml(d.status)}</td><td>${escapeHtml(d.note)}</td></tr>`).join("");
     document.getElementById(`csDays-${accountId}`).innerHTML = rows ?
-        `<table class="table" style="margin-top:6px; font-size:12px;"><tr><th>Day</th><th>Mode</th><th>Close</th><th>50-day</th><th>Action</th><th>Status</th><th>Note</th></tr>${rows}</table>` : "";
+        `<table><tr><th>Day</th><th>Signal</th><th>Close</th><th>50-day</th><th>Action</th><th>Status</th><th>Note</th></tr>${rows}</table>` :
+        '<p class="empty">No days recorded yet.</p>';
 }
 
 async function _postCoreSwitch(accountId, body) {
@@ -357,7 +437,7 @@ async function _postCoreSwitch(accountId, body) {
     const resultEl = document.getElementById(`csSaveResult-${accountId}`);
     resultEl.style.display = "block";
     resultEl.textContent = resp.ok ? "Saved." : (resp.error || "failed to save Core Switch config");
-    resultEl.style.color = resp.ok ? "#6ee7b7" : "#fca5a5";
+    resultEl.style.color = resp.ok ? "#34d399" : "#fca5a5";
     if (resp.ok) loadCoreSwitchConfig(accountId);
 }
 
@@ -382,6 +462,8 @@ async function addCoreSwitchFunds(accountId) {
     await _postCoreSwitch(accountId, { add_funds_usd: amt });
 }
 
+// ------------------------------------------------------------------ Go Live (practice mode <-> live)
+
 function renderGoLiveSection(accountId, account) {
     const box = document.getElementById(`goLiveBody-${accountId}`);
     if (!box) return;
@@ -389,29 +471,35 @@ function renderGoLiveSection(accountId, account) {
 
     if (account.mode === "LIVE") {
         box.innerHTML = `
-            <p style="font-family:'JetBrains Mono'; font-size:12px; color:#fca5a5; margin:0 0 8px;">
-                LIVE -- Core Switch places real orders on this account when its mode changes
-                ${liveOrdersOn ? '' : ' (currently held back: the global Live Orders switch above is OFF)'}.
-            </p>
-            <button class="btn" onclick="setAccountMode(${accountId}, 'DRY_RUN')">REVERT TO DRY_RUN</button>`;
+            <div class="live-box">
+                <p class="lead" style="margin:0 0 12px; color:#fde68a;">
+                    This account is <strong>Live</strong>: Core Switch places real orders on it when its signal changes${liveOrdersOn ? "" : " (held back right now: Live orders, site-wide, is off)"}.
+                </p>
+                <button class="btn" onclick="setAccountMode(${accountId}, 'DRY_RUN')">Switch to practice mode</button>
+            </div>`;
         return;
     }
 
     if (!account.has_credentials) {
-        box.innerHTML = '<p class="empty" style="padding:0;">Set credentials (step 1) before going live.</p>';
+        box.innerHTML = '<p class="lead" style="margin:0;">Practice mode. To go live, first save this account\'s API keys (below).</p>';
         return;
     }
     if (!account.core_switch_allocation_usd) {
-        box.innerHTML = '<p class="empty" style="padding:0;">Save a Core Switch allocation (step 3) before going live.</p>';
+        box.innerHTML = '<p class="lead" style="margin:0;">Practice mode. To go live, first save the money for Core Switch (above).</p>';
         return;
     }
     box.innerHTML = `
-        <p class="empty" style="padding:0 0 8px;">DRY_RUN -- this account only records what it WOULD have done. Going LIVE means Core Switch's next mode change places a real order automatically, unattended.</p>
-        <div class="risk-form">
-            <label>Type exactly: CONFIRM ENABLE LIVE TRADING<input type="text" id="goLiveConfirm-${accountId}"></label>
-            <button class="btn btn-danger" onclick="setAccountMode(${accountId}, 'LIVE')" style="align-self:flex-end;">GO LIVE</button>
-        </div>
-        ${liveOrdersOn ? '' : '<p class="empty" style="margin-top:6px;">Note: the global Live Orders switch above is still OFF -- going live here alone will not place real orders until that switch is also on.</p>'}`;
+        <p class="lead">Practice mode: this account only records what it would have done. Going live means Core Switch's next signal change places a real order on its own, with nobody watching. Before that, set BTCUSDT to 1x Isolated on Bitunix by hand; the bot refuses to enter otherwise.</p>
+        <details class="fold bare">
+            <summary>Go live with this account</summary>
+            <div class="fold-body">
+                <div class="form-row">
+                    <label class="field">Type exactly: CONFIRM ENABLE LIVE TRADING<input type="text" id="goLiveConfirm-${accountId}"></label>
+                    <button class="btn btn-danger" onclick="setAccountMode(${accountId}, 'LIVE')">Go live</button>
+                </div>
+                ${liveOrdersOn ? "" : '<p class="hint">Live orders, site-wide, is off, so going live here alone won\'t place real orders until that is on too.</p>'}
+            </div>
+        </details>`;
 }
 
 async function setAccountMode(accountId, mode) {
@@ -422,8 +510,10 @@ async function setAccountMode(accountId, mode) {
     loadAccounts();
 }
 
+// ------------------------------------------------------------------ per-account controls
+
 async function engageKillSwitch(id) {
-    const reason = prompt("Reason for engaging this account's kill switch:", "manual") || "manual";
+    const reason = prompt("Reason for this account's emergency stop:", "manual") || "manual";
     await api(`/api/executor/accounts/${id}/kill-switch`, { method: "POST", body: JSON.stringify({ reason }) });
     loadAccounts();
 }
@@ -432,7 +522,7 @@ async function releaseKillSwitch(id) {
     loadAccounts();
 }
 async function deactivateAccount(id, label) {
-    if (!confirm(`Deactivate "${label}"? It becomes permanently untradeable and moves out of your main list. This is reversible -- you can reactivate it later.`)) return;
+    if (!confirm(`Deactivate "${label}"? It stops trading and moves out of your list. Its history is kept, and you can reactivate it later.`)) return;
     await api(`/api/executor/accounts/${id}/deactivate`, { method: "POST" });
     loadAccounts();
 }
@@ -445,7 +535,7 @@ function toggleInactiveAccounts() {
     const btn  = document.getElementById("inactiveAccountsToggle");
     const showing = body.style.display !== "none";
     body.style.display = showing ? "none" : "block";
-    btn.innerText = btn.innerText.replace(showing ? "HIDE" : "SHOW", showing ? "SHOW" : "HIDE");
+    btn.innerText = btn.innerText.replace(showing ? "Hide" : "Show", showing ? "Show" : "Hide");
 }
 async function createAccount() {
     // 2026-09-07: the user picker only exists for admins, and even then
@@ -457,15 +547,14 @@ async function createAccount() {
     if (userSelect && userSelect.value) body.user_id = parseInt(userSelect.value, 10);
     body.label = document.getElementById("newAccountLabel").value.trim();
     body.exchange = document.getElementById("newAccountExchange").value.trim() || "bitunix";
-    if (!body.label) { alert("Enter a label for the account (e.g. andy_bitunix_main)."); return; }
+    if (!body.label) { alert("Enter a name for the account (e.g. andy_bitunix_main)."); return; }
     const resp = await api("/api/executor/accounts", { method: "POST", body: JSON.stringify(body) });
     if (resp.ok) {
         // 2026-09-07: creating an account for someone ELSE used to give
         // zero visible confirmation -- the new account correctly does NOT
-        // appear in the CREATOR's own list below (full isolation, by
-        // design), which looked exactly like "nothing happened" and
-        // caused real confusion/alarm live. Say explicitly what happened
-        // and where it actually lives now.
+        // appear in the CREATOR's own list (full isolation, by design),
+        // which looked exactly like "nothing happened". Say explicitly
+        // what happened and where it actually lives now.
         const pickedOption = userSelect && userSelect.selectedIndex >= 0 ? userSelect.options[userSelect.selectedIndex] : null;
         const createdForSelf = !pickedOption || pickedOption.dataset.isYou === "true";
         if (createdForSelf) {
@@ -482,7 +571,7 @@ async function createAccount() {
     }
 }
 async function engageGlobalKillSwitch() {
-    const reason = prompt("Reason for engaging the GLOBAL kill switch:", "manual") || "manual";
+    const reason = prompt("Reason for the emergency stop on all accounts:", "manual") || "manual";
     await api("/api/executor/global-kill-switch", { method: "POST", body: JSON.stringify({ reason }) });
     await loadGlobalConfig();
     loadAccounts();
@@ -500,38 +589,35 @@ async function setCredentials(id) {
     if (resp.ok) {
         document.getElementById(`apiKey-${id}`).value = "";
         document.getElementById(`apiSecret-${id}`).value = "";
-        alert("Credentials saved.");
+        alert("Keys saved.");
         loadAccounts();
     } else {
-        alert(resp.error || "failed to save credentials");
+        alert(resp.error || "failed to save keys");
     }
 }
 
 async function testConnection(id) {
     const box = document.getElementById(`testResult-${id}`);
     box.style.display = "block";
-    box.textContent = "Verifying (3 real, read-only calls -- balance, leverage/margin mode, trading pairs -- no order placed)...";
+    box.textContent = "Checking (3 read-only calls: balance, leverage and margin mode, trading pairs; no order placed)...";
     const resp = await api(`/api/executor/accounts/${id}/test-connection`, { method: "POST" });
     const lines = Object.entries(resp.checks || {}).map(([name, c]) =>
         c.ok ? `[OK] ${name}:\n${JSON.stringify(c.response, null, 2)}` : `[FAILED] ${name}: ${c.error}`
     );
-    box.textContent = (resp.ok ? "VERIFY-AUTH: ALL CHECKS PASSED\n\n" : "VERIFY-AUTH: ONE OR MORE CHECKS FAILED\n\n") + lines.join("\n\n");
+    box.textContent = (resp.ok ? "ALL CHECKS PASSED\n\n" : "ONE OR MORE CHECKS FAILED\n\n") + lines.join("\n\n");
 }
-
-// 2026-09-07, Domain 2 (executor_live_engine.py) -- real managed-trade
-// state for mode=LIVE rows. Read-only, this system runs itself -- no
 
 async function loadAuditLog() {
     const data = await api("/api/executor/audit-log?limit=200");
     const body = document.getElementById("auditBody");
     if (!data.ok) { body.innerHTML = `<p class="empty">${escapeHtml(data.error || "failed to load")}</p>`; return; }
-    if (!data.audit_log.length) { body.innerHTML = '<p class="empty">No audit entries yet.</p>'; return; }
-    body.innerHTML = `<table><thead><tr><th>When</th><th>Event</th><th>Actor</th><th>Message</th></tr></thead><tbody>` +
+    if (!data.audit_log.length) { body.innerHTML = '<p class="empty">No changes recorded yet.</p>'; return; }
+    body.innerHTML = `<table><thead><tr><th>When</th><th>Event</th><th>By</th><th>What</th></tr></thead><tbody>` +
         data.audit_log.map(r => `<tr>
-            <td>${r.occurred_at ? _parseServerTimestamp(r.occurred_at).toLocaleString() : "-"}</td>
-            <td><span class="badge badge-neutral">${escapeHtml(r.event_type)}</span></td>
+            <td style="white-space:nowrap;">${r.occurred_at ? _parseServerTimestamp(r.occurred_at).toLocaleString() : "-"}</td>
+            <td>${escapeHtml(r.event_type)}</td>
             <td>${escapeHtml(r.actor)}</td>
-            <td style="max-width:420px; white-space:normal;">${escapeHtml(r.message)}</td>
+            <td style="white-space:normal; font-family:'Inter',sans-serif;">${escapeHtml(r.message)}</td>
         </tr>`).join("") + `</tbody></table>`;
 }
 

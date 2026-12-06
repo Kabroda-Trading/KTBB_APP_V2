@@ -354,7 +354,7 @@ def test_admin_page_renders_create_account_form_with_user_picker(env):
     client = _login("exec_admin@kabroda.com", "adminpass123")
     resp = client.get("/admin/executor")
     assert resp.status_code == 200
-    assert "CREATE ACCOUNT" in resp.text
+    assert "Create account" in resp.text
     assert "newAccountUserId" in resp.text
     assert f"#{env['owner_id']}" in resp.text  # the owner user appears in the picker
 
@@ -367,7 +367,7 @@ def test_owner_page_renders_create_account_form_without_a_user_picker(env):
     client = _login("exec_owner@kabroda.com", "ownerpass123")
     resp = client.get("/admin/executor")
     assert resp.status_code == 200
-    assert "CREATE ACCOUNT" in resp.text
+    assert "Create account" in resp.text
     assert 'id="newAccountUserId"' not in resp.text
 
     admin_client = _login("exec_admin@kabroda.com", "adminpass123")
