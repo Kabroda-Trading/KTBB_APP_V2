@@ -533,7 +533,7 @@ async def page_kb_alerts(request: Request, db: Session = Depends(get_db)):
     if not ctx.get("is_admin"):
         return HTMLResponse("<h2>Admin only.</h2>", status_code=403)
     import kb_alerts
-    ctx["cards_json"] = json.dumps(kb_alerts.CARDS)
+    ctx["cards_json"] = json.dumps(kb_alerts.all_cards())
     ctx["kb_configured"] = bool(os.getenv(kb_alerts.ENV_TOKEN))
     ctx["kb_telegram"] = bool(kb_alerts.telegram_enabled() and kb_alerts.telegram_chat_id() and os.getenv("TELEGRAM_BOT_TOKEN"))
     return _template_or_fallback(request, templates, "kb_alerts.html", ctx)

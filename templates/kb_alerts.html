@@ -24,6 +24,7 @@
         .b-NM1 { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.4); }
         .b-NM2 { background: rgba(192,132,252,0.15); color: #c084fc; border: 1px solid rgba(192,132,252,0.4); }
         .b-RS { background: rgba(45,212,191,0.12); color: #2dd4bf; border: 1px solid rgba(45,212,191,0.4); }
+        .b-card { background: rgba(244,114,182,0.12); color: #f472b6; border: 1px solid rgba(244,114,182,0.4); }
         .b-other { background: rgba(148,163,184,0.12); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
         .side-long { color: #34d399; font-weight: 700; }
         .side-short { color: #f87171; font-weight: 700; }
@@ -90,7 +91,7 @@ function when(iso) {
 }
 function badge(a) {
     const code = a.setup && CARDS[a.setup] ? a.setup : null;
-    return `<span class="badge ${code ? 'b-' + code : 'b-other'}">${esc(code || (a.kind === 'kb' ? (a.setup || 'KB') : 'ALERT'))}</span>`;
+    return `<span class="badge ${code && ['NM1','NM2','RS'].includes(code) ? 'b-' + code : (code ? 'b-card' : 'b-other')}">${esc(code || (a.kind === 'kb' ? (a.setup || 'KB') : 'ALERT'))}</span>`;
 }
 function matches(a) {
     if (FILTER === 'all') return true;

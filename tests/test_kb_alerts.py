@@ -158,3 +158,25 @@ def test_cards_say_not_passed():
     for code, card in kb_alerts.CARDS.items():
         assert "pass" in card["status"].lower(), code
         assert card["what"] and card["levels"] and card["record"]
+
+
+def test_extra_cards_file(tmp_path, monkeypatch):
+    f = tmp_path / "cards.json"
+    f.write_text(json.dumps([
+        {"code": "peachy_ct", "match": r"·\s*CT\s*[↑↓]", "name": "Counter-trend mark", "what": "w", "levels": "l",
+         "record": "r", "status": "Below A+"},
+        {"code": "BAD", "match": "(", "name": "n", "what": "w", "levels": "l", "record": "r", "status": "s"},
+        {"code": "NM1", "match": "x", "name": "n", "what": "w", "levels": "l", "record": "r", "status": "s"},
+        {"code": "MISSING", "match": "x"},
+    ]), encoding="utf-8")
+    extra = kb_alerts.load_extra_cards(str(f))
+    assert [c for c, _, _ in extra] == ["PEACHY_CT"]  # bad regex, built-in code and missing fields skipped
+    monkeypatch.setattr(kb_alerts, "_EXTRA", extra)
+    assert kb_alerts.parse("MNQ1! 09:45 CT · CT ↑ below A+ · 4H bullish")["setup"] == "PEACHY_CT"
+    assert "PEACHY_CT" in kb_alerts.all_cards() and "NM1" in kb_alerts.all_cards()
+    a = dict(kind="text", setup="PEACHY_CT", raw="MNQ1! 09:45 CT · CT ↑ below A+")
+    assert kb_alerts.telegram_text(a, "L").startswith("Alert · Counter-trend mark\n")
+
+
+def test_no_extra_cards_file_is_fine(tmp_path):
+    assert kb_alerts.load_extra_cards(str(tmp_path / "none.json")) == []

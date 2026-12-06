@@ -76,6 +76,46 @@ CARDS: Dict[str, Dict[str, Any]] = {
 _TEXT_CODES = [("NM1", re.compile(r"\bNM1\b", re.I)), ("NM2", re.compile(r"\bNM2\b", re.I)),
                ("RS", re.compile(r"\bRS\b|range spike", re.I))]
 
+# Cards for other alert types (2026-12-05, Andy: the Claude in his other project supplies the details for its own
+# alerts). Optional file next to this one: a JSON list of {code, match, name, what, levels, record, status}; `match` is a
+# regular expression on the alert text (case-insensitive). Checked before the built-in codes above; a bad entry is
+# skipped with a log line, never fatal.
+EXTRA_CARDS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kb_alert_cards.json")
+_FIELDS = ("code", "match", "name", "what", "levels", "record", "status")
+
+
+def load_extra_cards(path: str = EXTRA_CARDS_FILE):
+    out = []
+    if not os.path.exists(path):
+        return out
+    try:
+        with open(path, encoding="utf-8") as f:
+            items = json.load(f)
+    except Exception as e:
+        print(f"[KB ALERTS] {path} unreadable: {e}")
+        return out
+    for it in items if isinstance(items, list) else []:
+        try:
+            if not all(isinstance(it.get(k), str) and it.get(k).strip() for k in _FIELDS):
+                print(f"[KB ALERTS] card skipped (missing fields): {it!r:.80}")
+                continue
+            code = it["code"].strip().upper()
+            if code in CARDS:
+                continue
+            card = {k: it[k].strip() for k in _FIELDS if k != "match"}
+            card["code"] = code
+            out.append((code, re.compile(it["match"], re.I), card))
+        except (re.error, AttributeError, TypeError) as e:
+            print(f"[KB ALERTS] card skipped: {e}")
+    return out
+
+
+_EXTRA = load_extra_cards()
+
+
+def all_cards() -> Dict[str, Dict[str, Any]]:
+    return {**CARDS, **{code: card for code, _, card in _EXTRA}}
+
 
 def token_ok(given: str) -> Optional[bool]:
     """None = not configured (fail closed); else whether the token matches."""
@@ -123,7 +163,7 @@ def parse(raw: str) -> Dict[str, Any]:
         out["title"] = f"{setup or 'KB'} {side.upper() if side else ''} · {name}".replace("  ", " ")[:140]
         return out
     setup = None
-    for code, rx in _TEXT_CODES:
+    for code, rx in [(c, r) for c, r, _ in _EXTRA] + _TEXT_CODES:
         if rx.search(raw):
             setup = code
             break
@@ -164,7 +204,9 @@ def telegram_text(a: Dict[str, Any], link: str) -> str:
     body = (a.get("raw") or "").strip()
     if len(body) > 600:
         body = body[:600] + "…"
-    return f"Alert\n{body}\n{link}"
+    card = all_cards().get(a.get("setup") or "")
+    head = f"Alert · {card['name']}" if card else "Alert"
+    return f"{head}\n{body}\n{link}"
 
 
 def row_dict(r) -> Dict[str, Any]:

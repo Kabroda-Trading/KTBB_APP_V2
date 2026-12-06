@@ -18,7 +18,8 @@ kabroda.com runs three things, no more:
 3. **KB Alerts** (Andy, 2026-12-05, reversing the same day's "no alert receiver here"): TradingView alerts (Webhook URL
    `https://<site>/api/kb/alerts/in/<KB_ALERTS_TOKEN>`) -> saved `KbAlert` row -> one Telegram message (background) ->
    admin page `/alerts` with a tap-for-details card per setup. Code: `kb_alerts.py` (setup cards, parsing), routes in
-   `main.py`, `templates/kb_alerts.html`. Short-term trading itself stays in TradingView; the site only collects and
+   `main.py`, `templates/kb_alerts.html`; cards for other alert types come from the optional `kb_alert_cards.json`
+   (written by Andy's other project; a bad entry is skipped). Short-term trading itself stays in TradingView; the site only collects and
    explains the alerts. TradingView needs an answer within 3 s, so the route saves and answers before the phone message.
 
 Plumbing they share: login/users (`auth.py`), accounts + API keys + DRY_RUN/LIVE + kill switches
