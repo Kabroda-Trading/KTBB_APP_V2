@@ -1,0 +1,110 @@
+[
+  {
+    "code": "PEACHY_APLUS_FB",
+    "match": "\\bFB (?:LONG|SHORT) A\\+:",
+    "name": "A+ ORB failed break",
+    "what": "Price closed a 5m candle outside the 30m or 15m opening range (ORB), then this candle closed back inside it: the break failed. Every one of her A+ checks also passed: 2+ key levels stacked there, the 4H trend agrees, her time window for this setup, 1st or 2nd test of the level, and room of at least 2R to the first target.",
+    "levels": "The scanner's reference stop is 2 ticks beyond the high/low of the last 3 candles. Her targets are the ORB 50% first, then the other edge of the ORB; exit just before the level, and move to break-even early (on gold, not too early). Entry and management are yours.",
+    "record": "💭 Too few to judge: A+ setups came 4 times in 14 weeks of tests on 3 markets, 1 win, avg −0.22R (SCANNER-SPEC 7.1). The one FB A+ (gold, Sep 29) lost. All FB setups with the 4H: 62% reached +1R before the stop on indices (SCANNER-SPEC 7.9); gold was negative (7.8).",
+    "status": "Her A+ setup"
+  },
+  {
+    "code": "PEACHY_APLUS_BR",
+    "match": "\\bBR (?:LONG|SHORT) A\\+:",
+    "name": "A+ break & retest",
+    "what": "Trend day: price had already broken out of the 30m opening range and stayed out. It came back to the ORB high (long) or low (short), wicked into it and closed back away, so the old edge held as support/resistance. All her A+ checks also passed (stacked levels, 4H agrees, time, 1st–2nd test, room of 2R+).",
+    "levels": "The scanner's reference stop is 2 ticks beyond the retest candle; the target is the next level, which must be at least 2R away. Her rule: exit just before the level, break-even early. Entry and management are yours.",
+    "record": "💭 No BR A+ came in 14 weeks of tests. The scanner's break & retest as a whole lost: 43% reached +1R, avg −0.10R with a fixed target, even with the 4H (SCANNER-SPEC 7.8); it's flagged for a re-read of her rule (7.3).",
+    "status": "Her A+ setup (scanner's BR version tested weak)"
+  },
+  {
+    "code": "PEACHY_APLUS_M50",
+    "match": "\\bM50 (?:LONG|SHORT) A\\+:",
+    "name": "A+ ORB 50% reaction",
+    "what": "The opening range (30m ORB) is large (bigger than its 20-day average), and price reacted at the ORB 50% line where at least 2 levels sit together: the wick touched it and the body closed back. All her A+ checks also passed.",
+    "levels": "The scanner's reference stop is 2 ticks beyond the reaction candle; the target is the ORB high (long) or ORB low (short), at least 2R away. Her rule: exit just before the level, break-even early. Entry and management are yours.",
+    "record": "💭 Can't judge: only 8 ORB 50% setups of any grade came in 14 weeks on 3 markets (SCANNER-SPEC 7.8), none A+.",
+    "status": "Her A+ setup"
+  },
+  {
+    "code": "PEACHY_APLUS_RB",
+    "match": "\\bRB (?:LONG|SHORT) A\\+:",
+    "name": "A+ range base hit",
+    "what": "Range day: price is chopping inside the opening range. It reacted off the ORB low/high or the ORB 50% (wick into it, body closed back). All her A+ checks also passed.",
+    "levels": "The scanner's reference stop is 2 ticks beyond the reaction candle. Target: off an edge, the ORB 50%; off the 50%, the far edge (must be at least 2R). Her base-hit rule: level to level, a few candles, then done. Entry and management are yours.",
+    "record": "💭 Too few to judge: the one RB A+ in testing (MES, Oct 12) lost (SCANNER-SPEC 7.1). All range base hits with the 4H: 55% reached +1R, about even (+0.07R with a fixed target, SCANNER-SPEC 7.8).",
+    "status": "Her A+ setup"
+  },
+  {
+    "code": "PEACHY_APLUS_KR",
+    "match": "\\bKR (?:LONG|SHORT) A\\+:",
+    "name": "A+ key-level reversal",
+    "what": "Price trended hard into a key level (3+ of the last 6 candles had the bands against the trade), wicked into it and closed back: a rejection. All her A+ checks also passed: 2+ levels stacked, 4H agrees, her reversal time, 1st–2nd test, room of 2R+.",
+    "levels": "The scanner's reference stop is 2 ticks beyond the reaction candle; the target is the next level, at least 2R away. Her rule: exit just before the level; A+ trades usually let you go break-even quickly. Entry and management are yours.",
+    "record": "💭 Too few to judge: A+ setups came 4 times in 14 weeks on 3 markets, avg −0.22R; the two KR A+ (gold) were one loss and one +2.1R (SCANNER-SPEC 7.1). All KR setups with the 4H: 53% reached +1R before the stop (SCANNER-SPEC 7.9).",
+    "status": "Her A+ setup"
+  },
+  {
+    "code": "PEACHY_CT",
+    "match": "(?:^|\\s)CT\\s*[↑↓]?\\s+below A\\+",
+    "name": "Continuation (below A+)",
+    "what": "The 4H trend agrees and price kept going its way. Either a candle's body closed through a level near the 9 EMA (not chasing), or on a trend day price pulled back to the 4 EMA and closed back with the bands still green (long) or red (short). The alert's second line says which.",
+    "levels": "Stop and first level are in the alert: stop beyond the last 3 candles (through-a-level) or the last 2 candles (pullback), first level = the nearest level at least 1R away. Management is yours; in the tests, break-even at +1R plus trailing by candle did best on MNQ, while on gold a fixed target did better than trailing (SCANNER-SPEC 7.7).",
+    "record": "✅ Tested, in-sample (14 weeks, TradingView Strategy Tester): with the 4H, 57% of through-a-level and 55% of pullback entries reached +1R before the stop (SCANNER-SPEC 7.9); fixed-target average +0.33R MNQ, +0.35R MES, +0.23R gold (7.7). Not yet confirmed live (2–4 week log pending).",
+    "status": "Below A+: your entry and management"
+  },
+  {
+    "code": "PEACHY_KR",
+    "match": "(?:^|\\s)KR\\s*[↑↓]?\\s+below A\\+",
+    "name": "Key-level reversal (below A+)",
+    "what": "With the 4H trend agreeing, price trended into a key level, wicked into it and closed back: a rejection. It isn't an A+ because another of her checks failed: only one level there, a 3rd test, or less than 2R of room.",
+    "levels": "Stop and first level are in the alert: stop 2 ticks beyond the reaction candle, first level = the next level. Management is yours.",
+    "record": "✅ Tested, in-sample (14 weeks, TradingView Strategy Tester): with the 4H, 53% of these entries reached +1R before the stop (SCANNER-SPEC 7.9); fixed-target average +0.25R across MNQ/MES/gold (7.8). Not yet confirmed live.",
+    "status": "Below A+: your entry and management"
+  },
+  {
+    "code": "PEACHY_FB",
+    "match": "(?:^|\\s)FB\\s*[↑↓]?\\s+below A\\+",
+    "name": "ORB failed break (below A+)",
+    "what": "With the 4H trend agreeing, price closed outside the opening range (30m or 15m ORB) and then closed back inside: the break failed. It isn't an A+ because another of her checks failed. Indices only (MNQ, MES); never on gold.",
+    "levels": "Stop and first level are in the alert: stop 2 ticks beyond the last 3 candles' high/low; targets are the ORB 50% first, then the other edge. Management is yours.",
+    "record": "✅ Tested, in-sample (14 weeks, TradingView Strategy Tester): with the 4H, 62% of these entries reached +1R before the stop on indices (SCANNER-SPEC 7.9); fixed-target average +0.26R, but negative on gold, so gold gets no FB marks (7.8). Not yet confirmed live.",
+    "status": "Below A+: your entry and management"
+  },
+  {
+    "code": "PEACHY_COMBO",
+    "match": "(?:^|\\s)(?:FB|KR|CT)(?:\\+(?:FB|KR|CT))+\\s*[↑↓]?\\s+below A\\+",
+    "name": "Two setups on one candle (below A+)",
+    "what": "Two of the below-A+ setups (failed break FB, key-level reversal KR, continuation CT) fired on the same 5m candle in the same direction, with the 4H trend agreeing. The alert has one line per setup.",
+    "levels": "Each line gives that setup's own stop and first level; they can differ. Management is yours.",
+    "record": "💭 The combination wasn't scored on its own (SCANNER-SPEC 7.9 counts 28 such labels in 14 weeks, mostly FB+CT); use each part's record (CT / KR / FB cards).",
+    "status": "Below A+: your entry and management"
+  },
+  {
+    "code": "PEACHY_ORB_SET",
+    "match": "Get to the chart: the 15m ORB is set",
+    "name": "Get to the chart (8:45 CT)",
+    "what": "A clock reminder, not a setup: the 15m opening range is set, her window opens (9:00 CT true direction, done by 11:00 CT), with today's 4H bias and a news warning.",
+    "levels": "not defined (a reminder, not a trade)",
+    "record": "Not a setup; nothing to test.",
+    "status": "Reminder (off on your alerts)"
+  },
+  {
+    "code": "PEACHY_WINDOW_OVER",
+    "match": "Her window is over",
+    "name": "Window over (11:00 CT)",
+    "what": "A clock reminder, not a setup: her morning window is over and lunch (11:00 AM–12:00 PM CT) starts; she's done for the day.",
+    "levels": "not defined (a reminder, not a trade)",
+    "record": "Not a setup; nothing to test.",
+    "status": "Reminder (off on your alerts)"
+  },
+  {
+    "code": "PEACHY_ASIA_GOLD",
+    "match": "Asia gold window",
+    "name": "Asia gold window (6:55 PM CT)",
+    "what": "A clock reminder for gold, not a setup: the Asia gold window is coming (7:00–8:15 PM CT, volume usually ~8:00 PM CT), after the Asia ORB at 5:00–5:15 PM CT.",
+    "levels": "not defined (a reminder, not a trade)",
+    "record": "Not a setup; nothing to test.",
+    "status": "Reminder (off on your alerts)"
+  }
+]

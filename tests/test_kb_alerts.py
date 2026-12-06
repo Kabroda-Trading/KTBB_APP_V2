@@ -101,12 +101,12 @@ def test_kb_json_saved_parsed_and_sent(client):
 
 
 def test_plain_text_alert_kept_as_sent(client):
-    body = "MNQ1! 09:45 CT · CT ↑ below A+ · 4H bullish\nsecond line\nAlert 1/3 today."
+    body = "ETH crossed 3,000 · arrow ↑\nsecond line\nAlert 1/3 today."
     r = client.post(f"/api/kb/alerts/in/{TOKEN}", content=body.encode("utf-8"), headers={"Content-Type": "text/plain"})
     assert r.status_code == 200
     a = _rows()[0]
     assert a.kind == "text" and a.setup is None and a.raw == body
-    assert a.title == "MNQ1! 09:45 CT · CT ↑ below A+ · 4H bullish"
+    assert a.title == "ETH crossed 3,000 · arrow ↑"
     assert client.sent[0][1].startswith("Alert\n" + body)
 
 
@@ -180,3 +180,12 @@ def test_extra_cards_file(tmp_path, monkeypatch):
 
 def test_no_extra_cards_file_is_fine(tmp_path):
     assert kb_alerts.load_extra_cards(str(tmp_path / "none.json")) == []
+
+
+def test_shipped_peachyscan_cards_attach(client):
+    """kb_alert_cards.json ships with the PeachyScan cards written by Andy's other project (2026-12-05)."""
+    assert len(kb_alerts._EXTRA) >= 12
+    body = "MNQ1! 09:45 CT · CT ↑ below A+ · 4H bullish\nThrough a level\nAlert 1/3 today."
+    client.post(f"/api/kb/alerts/in/{TOKEN}", content=body.encode("utf-8"))
+    assert _rows()[0].setup == "PEACHY_CT"
+    assert client.sent[0][1].startswith("Alert · Continuation (below A+)\n")
