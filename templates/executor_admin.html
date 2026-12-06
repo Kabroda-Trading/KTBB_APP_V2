@@ -438,7 +438,10 @@ async function _postCoreSwitch(accountId, body) {
     resultEl.style.display = "block";
     resultEl.textContent = resp.ok ? "Saved." : (resp.error || "failed to save Core Switch config");
     resultEl.style.color = resp.ok ? "#34d399" : "#fca5a5";
-    if (resp.ok) loadCoreSwitchConfig(accountId);
+    // 2026-12-05 (Andy's screenshot): reload the whole account list, not just this config, so Go Live sees the
+    // newly saved money (it read the old account row and kept saying "first save the money"). The "Saved." line
+    // is re-shown after the redraw.
+    if (resp.ok) { await loadAccounts(); const el = document.getElementById(`csSaveResult-${accountId}`); if (el) { el.style.display = "block"; el.textContent = "Saved."; el.style.color = "#34d399"; } }
 }
 
 async function saveCoreSwitchConfig(accountId) {
